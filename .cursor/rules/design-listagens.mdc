@@ -1,0 +1,33 @@
+---
+description: Padrão visual de listagens densas no admin (cards ≤1200px, referência Parceiros)
+globs:
+  - acaf-adm/src/pages/**/*List*.jsx
+  - acaf-adm/src/pages/**/*Page.jsx
+  - acaf-adm/src/components/crud/**
+  - acaf-adm/src/styles/crud-list-responsive.css
+  - acaf-adm/src/styles/mobile.css
+---
+
+# Listagens admin — padrão denso (Parceiros)
+
+Fonte canônica: [`acaf-adm/docs/DESIGN-LISTAGENS.md`](../../docs/DESIGN-LISTAGENS.md).
+
+## Referência visual (mobile/tablet ≤1200px)
+
+Card por registro, como em **Operação → Parceiros**:
+
+1. **Avatar** — `TableNetworkLogo` ou `table-logo` (quadrado ~32px, borda `#e3e5ea`, inicial ou imagem).
+2. **Identidade** — `DenseListRowIdentity`: título em negrito, badge de status abaixo, uma linha secundária (e-mail ou CNPJ) em cinza.
+3. **Ações** — só **menu ⋮** (`CrudRowMenu` / `*RowMenu`), gatilho 2,5rem com borda; **não** barra de ícones no card.
+4. **Seleção** (opcional) — checkbox à esquerda; sem checkbox usar tabela `dense-list-table--no-select`.
+
+## Implementação
+
+| Peça | Uso |
+|------|-----|
+| `tableClassName` | `dense-list-table` + sufixo da tela (`networks-partners-table`, `companies-list-table`, …) |
+| Colunas no card | `data-table-col-logo`, `data-table-col-network-name` (nome principal), `data-table-col-network-row-menu` + `dense-list-mobile-only` |
+| Desktop-only | `dense-list-desktop-only` ou alias `networks-partners-desktop-only` |
+| Desktop ações | `CrudRowActions` + `renderActionsExtra` quando necessário |
+
+Não criar layout de card próprio (`*-registry-card`) nem depender só de `crud-list-cards-table--simple` para listas densas novas.

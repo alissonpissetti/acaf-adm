@@ -13,6 +13,7 @@ import { PageHeader } from '../components/PageHeader.jsx';
 import { UserConnectBillingSection } from '../components/UserConnectBillingSection.jsx';
 import { UserSavedPaymentMethodsSection } from '../components/UserSavedPaymentMethodsSection.jsx';
 import { UserTransactionsSection } from '../components/UserTransactionsSection.jsx';
+import { UserAccessContextSection } from '../components/UserAccessContextSection.jsx';
 import { PasswordInput } from '../components/PasswordInput.jsx';
 import { buildCrudRecordPageHeader } from '../crud/crudRecordPageHeader.js';
 import {
@@ -383,6 +384,8 @@ export function UserEditScreen({
           </form>
         </div>
       </section>
+
+      <UserAccessContextSection userId={user.id} roleLabels={user.roleLabels ?? []} />
 
       <UserSavedPaymentMethodsSection userId={user.id} />
       <UserConnectBillingSection userId={user.id} />

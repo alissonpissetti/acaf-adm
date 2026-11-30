@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { Eye, Pencil, Trash2, MoreVertical } from 'lucide-react';
 
 /**
@@ -33,23 +33,8 @@ export function CrudRowMenu({
 }) {
   const menuId = useId();
   const rootRef = useRef(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onDoc = (ev) => {
-      if (rootRef.current?.contains(ev.target)) return;
-      onClose?.();
-    };
-    const onKey = (ev) => {
-      if (ev.key === 'Escape') onClose?.();
-    };
-    document.addEventListener('click', onDoc, true);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('click', onDoc, true);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [isOpen, onClose]);
+  const dropdownRef = useRef(null);
+  const [dropdownStyle, setDropdownStyle] = useState(null);
 
   const items = [];
   if (onView) {
@@ -71,6 +56,65 @@ export function CrudRowMenu({
     });
   }
 
+  const updateDropdownPosition = () => {
+    const root = rootRef.current;
+    const menu = dropdownRef.current;
+    const trigger = root?.querySelector('.crud-row-menu__trigger');
+    if (!trigger || !menu) return;
+
+    const rect = trigger.getBoundingClientRect();
+    const gap = 4;
+    const menuWidth = Math.max(menu.offsetWidth, 184);
+    const menuHeight = menu.offsetHeight || 160;
+    const spaceBelow = window.innerHeight - rect.bottom - gap;
+    const flipUp = spaceBelow < menuHeight && rect.top > spaceBelow;
+    const top = flipUp ? rect.top - gap - menuHeight : rect.bottom + gap;
+    const maxLeft = window.innerWidth - menuWidth - 8;
+    const left = Math.max(8, Math.min(rect.right - menuWidth, maxLeft));
+
+    setDropdownStyle({
+      position: 'fixed',
+      top: Math.max(8, Math.min(top, window.innerHeight - menuHeight - 8)),
+      left,
+      right: 'auto',
+      zIndex: 2000,
+    });
+  };
+
+  useLayoutEffect(() => {
+    if (!isOpen) {
+      setDropdownStyle(null);
+      return;
+    }
+    updateDropdownPosition();
+    const raf = requestAnimationFrame(updateDropdownPosition);
+    const onReflow = () => updateDropdownPosition();
+    window.addEventListener('resize', onReflow);
+    window.addEventListener('scroll', onReflow, true);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onReflow);
+      window.removeEventListener('scroll', onReflow, true);
+    };
+  }, [isOpen, items.length]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onDoc = (ev) => {
+      if (rootRef.current?.contains(ev.target)) return;
+      onClose?.();
+    };
+    const onKey = (ev) => {
+      if (ev.key === 'Escape') onClose?.();
+    };
+    document.addEventListener('click', onDoc, true);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('click', onDoc, true);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [isOpen, onClose]);
+
   if (!items.length) return null;
 
   return (
@@ -91,7 +135,13 @@ export function CrudRowMenu({
         <span className="sr-only">Mais ações</span>
       </button>
       {isOpen ? (
-        <ul className="crud-row-menu__dropdown" id={menuId} role="menu">
+        <ul
+          ref={dropdownRef}
+          className="crud-row-menu__dropdown crud-row-menu__dropdown--floating"
+          id={menuId}
+          role="menu"
+          style={dropdownStyle ?? undefined}
+        >
           {items.map((item) => {
             const Icon = item.icon;
             return (

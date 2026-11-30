@@ -7,6 +7,15 @@ import {
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
+import { AlertTriangle, CheckCircle2, CircleAlert, Info } from 'lucide-react';
+
+const FLASH_ICONS = {
+  success: CheckCircle2,
+  error: CircleAlert,
+  warning: AlertTriangle,
+  info: Info,
+};
 
 const FlashMessageContext = createContext(null);
 
@@ -17,14 +26,23 @@ const DEFAULT_DURATION = 4500;
 function FlashMessageHost({ items, onDismiss, hostClassName = '' }) {
   if (!items.length) return null;
 
-  return (
+  const host = (
     <div
       className={`flash-message-host${hostClassName ? ` ${hostClassName}` : ''}`}
       aria-live="polite"
       aria-relevant="additions"
     >
-      {items.map((item) => (
-        <div key={item.id} className={`flash-message flash-message-${item.type}`} role="status">
+      {items.map((item) => {
+        const Icon = FLASH_ICONS[item.type] ?? Info;
+        return (
+        <div
+          key={item.id}
+          className={`flash-message flash-message-${item.type}`}
+          role={item.type === 'error' || item.type === 'warning' ? 'alert' : 'status'}
+        >
+          <span className="flash-message-icon" aria-hidden="true">
+            <Icon size={22} strokeWidth={2.25} />
+          </span>
           <span className="flash-message-text">{item.text}</span>
           <button
             type="button"
@@ -35,9 +53,13 @@ function FlashMessageHost({ items, onDismiss, hostClassName = '' }) {
             ×
           </button>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
+
+  if (typeof document === 'undefined') return host;
+  return createPortal(host, document.body);
 }
 
 export function FlashMessageProvider({ children, hostClassName }) {

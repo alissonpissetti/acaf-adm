@@ -4,6 +4,10 @@ export function getUsers() {
   return fetchApi('/api/admin/users');
 }
 
+export function fetchUserAccessContext(userId) {
+  return fetchApi(`/api/admin/users/${encodeURIComponent(userId)}/access-context`);
+}
+
 export function createUser(payload) {
   return fetchApi('/api/admin/users', {
     method: 'POST',

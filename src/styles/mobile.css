@@ -261,12 +261,91 @@
     min-height: var(--touch-target);
   }
 
+  .page-stack.company-detail-page {
+    gap: 0.625rem;
+  }
+
+  .company-detail-page .page-header {
+    margin-bottom: 0;
+    gap: 0.35rem;
+  }
+
+  .company-detail-page .page-title,
+  .company-detail-page .page-subtitle {
+    display: none;
+  }
+
+  .company-detail-page .breadcrumbs {
+    font-size: 0.8125rem;
+  }
+
+  .company-detail-page .page-header-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .company-detail-page .page-header-actions .btn-primary,
+  .company-detail-page .page-header-actions .btn-ghost {
+    width: 100%;
+    min-height: 2.5rem;
+    padding-inline: 0.65rem;
+    font-size: 0.875rem;
+  }
+
+  .company-detail-page .panel {
+    border-radius: 0.875rem;
+    box-shadow: 0 1px 3px rgb(15 23 42 / 5%);
+  }
+
+  .company-detail-hero {
+    border-top-width: 4px;
+  }
+
   .company-detail-hero-inner,
   .company-detail-hero-body {
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
-    padding: 0.875rem 1rem;
+    gap: 0.875rem;
+    padding: 1rem 0.875rem 0.75rem;
+  }
+
+  .company-detail-identity {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .company-detail-page .company-detail-avatar {
+    width: 3.25rem;
+    height: 3.25rem;
+    border-radius: 0.875rem;
+    font-size: 0.8125rem;
+  }
+
+  .company-detail-title {
+    font-size: 1.2rem;
+    line-height: 1.2;
+  }
+
+  .company-detail-legal {
+    font-size: 0.8125rem;
+  }
+
+  .company-detail-facts {
+    grid-template-columns: 1fr;
+    gap: 0.4rem;
+  }
+
+  .company-detail-fact {
+    padding: 0.55rem 0.65rem;
+    border-radius: 0.5rem;
+  }
+
+  .company-detail-fact-dd {
+    font-size: 0.9375rem;
   }
 
   .company-detail-meta--compact {
@@ -297,7 +376,7 @@
     gap: 0.5rem;
   }
 
-  .company-detail-page .company-detail-stat {
+  .company-detail-page .company-detail-stats:not(.company-detail-stats--hero) .company-detail-stat {
     flex: 1 1 50%;
     max-width: 50%;
     min-width: 0;
@@ -307,19 +386,6 @@
   .employee-profile-stat {
     flex: 1 1 calc(50% - 0.375rem);
     min-width: 0;
-  }
-
-  .company-detail-enrollment {
-    flex-direction: column;
-    align-items: stretch;
-    margin-inline: 1rem;
-  }
-
-  .company-detail-enrollment-code {
-    text-align: center;
-    padding: 0.5rem 0.75rem;
-    border-radius: 0.5rem;
-    background: rgb(255 255 255 / 70%);
   }
 
   .company-detail-actions {
@@ -340,24 +406,268 @@
     justify-content: center;
   }
 
-  .company-employee-row {
+  .company-detail-page .company-employee-list {
+    display: flex;
     flex-direction: column;
-    align-items: stretch;
-    gap: 0.75rem;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem 0.75rem;
+  }
+
+  .company-detail-page .company-employee-row {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--surface);
+    box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+  }
+
+  .company-detail-page .company-employee-row:last-child {
+    border-bottom: 1px solid var(--border);
   }
 
   .company-employee-row-side {
-    flex-wrap: wrap;
-    justify-content: space-between;
-    width: 100%;
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+    width: auto;
   }
 
-  .company-employee-actions {
-    margin-left: auto;
+  .company-employee-status-badge {
+    display: none;
+  }
+
+  .company-employee-status-inline {
+    display: inline-flex;
+    font-size: 0.6875rem;
+  }
+
+  .company-employee-meta-line {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    word-break: break-word;
+  }
+
+  .company-employee-actions--desktop {
+    display: none;
+  }
+
+  .company-employee-row-menu--mobile {
+    display: block;
   }
 
   .company-detail-employees-search {
     max-width: none;
+  }
+
+  .company-detail-employees-toolbar {
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .company-detail-employees-search-input {
+    min-height: var(--touch-target);
+    font-size: 1rem;
+  }
+
+  .company-detail-page .company-detail-hero {
+    margin-top: 0;
+  }
+
+  .company-detail-page .company-detail-title-row {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .company-detail-page .company-detail-stats--hero {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .company-detail-page .company-detail-stat-link {
+    min-height: var(--touch-target);
+    padding: 0.65rem 0.75rem;
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .company-detail-page .company-detail-stat strong {
+    font-size: 1.35rem;
+  }
+
+  .company-detail-enrollment {
+    margin: 0 0.875rem 0.875rem;
+    padding: 0.875rem;
+    border-radius: 0.75rem;
+  }
+
+  .company-detail-enrollment-code-row {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .company-detail-enrollment-code {
+    width: 100%;
+    text-align: center;
+    padding: 0.65rem 0.75rem;
+    font-size: 1.125rem;
+    letter-spacing: 0.12em;
+    border-radius: 0.5rem;
+    background: rgb(255 255 255 / 85%);
+  }
+
+  .company-detail-enrollment-copy-btn {
+    width: 100%;
+    min-height: var(--touch-target);
+    justify-content: center;
+    font-weight: 600;
+  }
+
+  .company-detail-alert {
+    margin: 0 0.875rem 0.875rem;
+    font-size: 0.875rem;
+  }
+
+  .company-detail-workspace {
+    overflow: visible;
+  }
+
+  .company-detail-tabs-shell {
+    position: sticky;
+    top: calc(var(--mobile-bar-height, 3.5rem) - 1px);
+    z-index: 15;
+    margin: 0 -0.05rem;
+    background: var(--surface, #fff);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 4px 12px rgb(15 23 42 / 5%);
+  }
+
+  .company-detail-workspace .unit-edit-tabs {
+    padding-inline: 0.5rem;
+    gap: 0.15rem;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    border-bottom: none;
+    background: transparent;
+  }
+
+  .company-detail-workspace .unit-edit-tab {
+    scroll-snap-align: start;
+    min-height: 2.65rem;
+    padding: 0.5rem 0.7rem;
+    font-size: 0.8125rem;
+    border-radius: 0.5rem 0.5rem 0 0;
+    border-bottom: 2px solid transparent;
+  }
+
+  .company-detail-workspace .unit-edit-tab.active {
+    background: color-mix(in srgb, var(--primary) 8%, transparent);
+  }
+
+  .company-detail-tab-label-full {
+    display: none;
+  }
+
+  .company-detail-tab-label-short {
+    display: inline;
+  }
+
+  .company-detail-tab-badge {
+    margin-left: 0.2rem;
+    font-size: 0.625rem;
+    padding: 0.05rem 0.35rem;
+  }
+
+  .company-detail-tab-body--padded,
+  .company-detail-tab-stack {
+    padding: 0.875rem;
+  }
+
+  .company-detail-delete-hint__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .company-detail-delete-hint__actions .btn-ghost {
+    width: 100%;
+    min-height: var(--touch-target);
+    justify-content: center;
+  }
+
+  .company-employee-profile-page .page-title,
+  .company-employee-profile-page .page-subtitle {
+    display: none;
+  }
+
+  .company-employee-profile-page .breadcrumbs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0.15rem;
+    padding-bottom: 0.15rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .company-employee-profile-page .breadcrumb-item {
+    flex-shrink: 0;
+    max-width: 9.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .company-employee-profile-page .breadcrumb-current {
+    max-width: 12rem;
+  }
+
+  .company-employee-profile-page .page-header-actions {
+    position: sticky;
+    top: max(3.25rem, env(safe-area-inset-top, 0px));
+    z-index: 5;
+    margin-top: 0.25rem;
+  }
+
+  .company-employee-profile-back {
+    width: 100%;
+    min-height: var(--touch-target);
+    justify-content: center;
+    font-weight: 600;
+  }
+
+  .company-employee-profile-hero {
+    padding: 0.875rem 1rem 1rem;
+    gap: 0.875rem;
+  }
+
+  .company-employee-profile-hero .employee-profile-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .company-employee-profile-hero .employee-profile-stat {
+    min-width: 0;
+  }
+
+  .employee-profile-facts {
+    grid-template-columns: 1fr;
+  }
+
+  .company-employee-profile-page .table-wrap-responsive .data-table td code {
+    word-break: break-all;
+    font-size: 0.75rem;
+  }
+
+  .company-employee-profile-page .panel-header h2 {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: normal;
+    text-transform: none;
   }
 
   .company-detail-grid,
@@ -394,10 +704,19 @@
   }
 
   .flash-message-host {
-    left: max(0.875rem, env(safe-area-inset-left, 0px));
-    right: max(0.875rem, env(safe-area-inset-right, 0px));
-    bottom: max(0.875rem, env(safe-area-inset-bottom, 0px));
-    width: auto;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(calc(100vw - 1rem), 32rem);
+    max-height: min(50vh, 14rem);
+  }
+
+  .flash-message-host--admin-main {
+    top: max(4rem, calc(env(safe-area-inset-top, 0px) + 3.35rem));
+  }
+
+  .flash-message {
+    padding: 1rem 1.05rem;
   }
 
   .flash-message-dismiss {

@@ -4,13 +4,16 @@ import {
   Building2,
   Calendar,
   ChevronRight,
+  Copy,
   Mail,
   Phone,
   Search,
+  Trash2,
   UserCog,
   Users,
 } from 'lucide-react';
-import { SuccessFlashEffect } from '../components/flash/FlashMessageProvider.jsx';
+import { CrudRowMenu } from '../components/crud/CrudRowMenu.jsx';
+import { CrudAlerts } from '../components/crud/CrudAlerts.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { CrudPagination } from '../components/crud/CrudListToolbar.jsx';
 import { CompanyManagersField } from '../components/CompanyManagersField.jsx';
@@ -32,11 +35,11 @@ import {
 const EMPLOYEE_PAGE_SIZE = 20;
 
 const COMPANY_TABS = [
-  { id: 'cadastral', label: 'Cadastral' },
-  { id: 'extrato', label: 'Extrato' },
-  { id: 'uso', label: 'Check-ins / uso' },
-  { id: 'gestores', label: 'Gestores' },
-  { id: 'colaboradores', label: 'Colaboradores' },
+  { id: 'cadastral', label: 'Cadastral', shortLabel: 'Cadastro' },
+  { id: 'extrato', label: 'Extrato', shortLabel: 'Extrato' },
+  { id: 'uso', label: 'Check-ins / uso', shortLabel: 'Uso' },
+  { id: 'gestores', label: 'Gestores', shortLabel: 'Gestores' },
+  { id: 'colaboradores', label: 'Colaboradores', shortLabel: 'Time' },
 ];
 
 const COMPANY_TAB_IDS = new Set(COMPANY_TABS.map((tab) => tab.id));
@@ -110,49 +113,76 @@ function employeeMatchesSearch(employee, query) {
   );
 }
 
-function CompanyDetailChip({ icon: Icon, label, children }) {
-  if (!children) return null;
+function CompanyDetailFact({ icon: Icon, label, children }) {
+  if (children == null || children === '') return null;
   return (
-    <span className="company-detail-chip" title={label}>
-      <Icon size={14} aria-hidden="true" />
-      <span>{children}</span>
-    </span>
+    <div className="company-detail-fact">
+      <dt className="company-detail-fact-dt">
+        <Icon size={14} aria-hidden="true" />
+        {label}
+      </dt>
+      <dd className="company-detail-fact-dd">{children}</dd>
+    </div>
   );
 }
 
-function CompanyEmployeeCard({ employee, busy, readOnly, onView, onRemove }) {
+function CompanyEmployeeCard({
+  employee,
+  busy,
+  canRemove,
+  menuOpen,
+  onMenuToggle,
+  onMenuClose,
+  onView,
+  onRemove,
+}) {
+  const rowClickable = Boolean(onView);
+
   return (
     <li
       className="company-employee-row"
-      onClick={onView}
+      onClick={rowClickable ? onView : undefined}
       onKeyDown={(ev) => {
-        if (!onView) return;
+        if (!rowClickable) return;
         if (ev.key === 'Enter' || ev.key === ' ') {
           ev.preventDefault();
           onView();
         }
       }}
-      role={onView ? 'button' : undefined}
-      tabIndex={onView ? 0 : undefined}
+      role={rowClickable ? 'button' : undefined}
+      tabIndex={rowClickable ? 0 : undefined}
     >
       <div className="company-employee-row-main">
         <div className="company-employee-avatar" aria-hidden="true">
           {personInitials(employee.name)}
         </div>
         <div className="company-employee-main">
-          <strong className="company-employee-name">{employee.name}</strong>
+          <div className="company-employee-title-row">
+            <strong className="company-employee-name">{employee.name}</strong>
+            <span
+              className={`company-employee-status-inline ${EMPLOYEE_STATUS_CLASS[employee.status] ?? 'badge badge-muted'}`}
+            >
+              {EMPLOYEE_STATUS_LABEL[employee.status] ?? employee.status}
+            </span>
+          </div>
           <span className="company-employee-meta">
-            {employee.email}
-            {employee.mobilePhone ? ` · ${formatPhoneDisplay(employee.mobilePhone)}` : ''}
+            <span className="company-employee-meta-line">{employee.email}</span>
+            {employee.mobilePhone ? (
+              <span className="company-employee-meta-line">
+                {formatPhoneDisplay(employee.mobilePhone)}
+              </span>
+            ) : null}
           </span>
         </div>
       </div>
 
       <div className="company-employee-row-side">
-        <span className={EMPLOYEE_STATUS_CLASS[employee.status] ?? 'badge badge-muted'}>
+        <span
+          className={`company-employee-status-badge ${EMPLOYEE_STATUS_CLASS[employee.status] ?? 'badge badge-muted'}`}
+        >
           {EMPLOYEE_STATUS_LABEL[employee.status] ?? employee.status}
         </span>
-        <div className="company-employee-actions">
+        <div className="company-employee-actions company-employee-actions--desktop">
           {onView ? (
             <button
               type="button"
@@ -166,7 +196,7 @@ function CompanyEmployeeCard({ employee, busy, readOnly, onView, onRemove }) {
               <ChevronRight size={14} aria-hidden="true" />
             </button>
           ) : null}
-          {!readOnly ? (
+          {canRemove ? (
             <button
               type="button"
               className="btn-ghost btn-sm btn-danger"
@@ -176,9 +206,31 @@ function CompanyEmployeeCard({ employee, busy, readOnly, onView, onRemove }) {
                 onRemove();
               }}
             >
-              Remover
+              Desvincular
             </button>
           ) : null}
+        </div>
+        <div className="company-employee-row-menu company-employee-row-menu--mobile">
+          <CrudRowMenu
+            isOpen={menuOpen}
+            onToggle={onMenuToggle}
+            onClose={onMenuClose}
+            onView={onView}
+            extraItems={
+              canRemove
+                ? [
+                    {
+                      key: 'remove',
+                      label: 'Desvincular da empresa',
+                      icon: Trash2,
+                      onClick: onRemove,
+                      disabled: busy,
+                      danger: true,
+                    },
+                  ]
+                : []
+            }
+          />
         </div>
       </div>
     </li>
@@ -200,6 +252,8 @@ export function CompanyEditScreen({
   const [busy, setBusy] = useState(false);
   const [employeeSearch, setEmployeeSearch] = useState('');
   const [employeePage, setEmployeePage] = useState(1);
+  const [openEmployeeMenuId, setOpenEmployeeMenuId] = useState(null);
+  const [enrollmentCopied, setEnrollmentCopied] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const tabFromUrl = searchParams.get('tab');
   const activeTab = COMPANY_TAB_IDS.has(tabFromUrl) ? tabFromUrl : 'cadastral';
@@ -223,6 +277,7 @@ export function CompanyEditScreen({
     setMessage('');
     setEmployeeSearch('');
     setEmployeePage(1);
+    setOpenEmployeeMenuId(null);
     load();
   }, [companyId]);
 
@@ -272,9 +327,9 @@ export function CompanyEditScreen({
   const removeEmployee = async (employee) => {
     if (
       !(await appConfirm({
-        title: 'Remover colaborador',
-        message: `Remover ${employee.name} desta empresa? O cadastro do colaborador será excluído.`,
-        confirmLabel: 'Remover',
+        title: 'Desvincular colaborador',
+        message: `Remover ${employee.name} desta empresa? O vínculo com a empresa será encerrado; o cadastro da pessoa na plataforma (CPF/e-mail) é mantido.`,
+        confirmLabel: 'Desvincular',
         cancelLabel: 'Cancelar',
         tone: 'danger',
       }))
@@ -286,7 +341,7 @@ export function CompanyEditScreen({
     setMessage('');
     try {
       await removeCompanyEmployee(companyId, employee.id);
-      setMessage(`${employee.name} removido da empresa.`);
+      setMessage(`${employee.name} desvinculado(a) da empresa.`);
       load();
       onUpdated?.();
     } catch (err) {
@@ -340,9 +395,10 @@ export function CompanyEditScreen({
             </button>
           }
         />
-        <div className="alert-banner alert-banner-error">
-          {error || 'Não foi possível localizar este cadastro.'}
-        </div>
+        <CrudAlerts
+          error={error || 'Não foi possível localizar este cadastro.'}
+          onDismissError={() => setError('')}
+        />
       </div>
     );
   }
@@ -353,8 +409,22 @@ export function CompanyEditScreen({
   const secondaryName = companySecondaryName(company);
   const phone = formatPhoneDisplay(company.phone);
 
+  const copyEnrollmentCode = async () => {
+    const code = company.enrollmentCode;
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      setEnrollmentCopied(true);
+      window.setTimeout(() => setEnrollmentCopied(false), 2000);
+    } catch {
+      /* noop */
+    }
+  };
+
   return (
-    <div className="page-stack company-detail-page">
+    <div
+      className={`page-stack company-detail-page${readOnly ? ' company-detail-page--view' : ''}`}
+    >
       <PageHeader
         breadcrumbs={[
           { label: 'Empresas', onClick: onBack },
@@ -376,8 +446,12 @@ export function CompanyEditScreen({
         }
       />
 
-      {error ? <div className="alert-banner alert-banner-error">{error}</div> : null}
-      <SuccessFlashEffect message={message} />
+      <CrudAlerts
+        error={error}
+        message={message}
+        onDismissError={() => setError('')}
+        onDismissMessage={() => setMessage('')}
+      />
 
       <section className="panel company-detail-hero">
         <div className="company-detail-hero-inner">
@@ -393,39 +467,48 @@ export function CompanyEditScreen({
                 </span>
               </div>
               {secondaryName ? <p className="company-detail-legal">{secondaryName}</p> : null}
-              <div className="company-detail-chips">
-                <CompanyDetailChip icon={Building2} label="CNPJ">
-                  {company.cnpj || null}
-                </CompanyDetailChip>
-                <CompanyDetailChip icon={Mail} label="E-mail">
-                  {company.email || null}
-                </CompanyDetailChip>
-                <CompanyDetailChip icon={Phone} label="Telefone">
-                  {phone || null}
-                </CompanyDetailChip>
-                <CompanyDetailChip icon={Calendar} label="Cadastro">
-                  {formatDate(company.createdAt)}
-                </CompanyDetailChip>
-                {company.commercialOwnerName ? (
-                  <CompanyDetailChip icon={UserCog} label="Resp. comercial">
-                    {company.commercialOwnerName}
-                  </CompanyDetailChip>
-                ) : null}
-              </div>
             </div>
           </div>
 
-          <div className="company-detail-stats">
-            <div className="company-detail-stat">
+          <dl className="company-detail-facts">
+            <CompanyDetailFact icon={Building2} label="CNPJ">
+              {company.cnpj}
+            </CompanyDetailFact>
+            <CompanyDetailFact icon={Mail} label="E-mail">
+              {company.email}
+            </CompanyDetailFact>
+            <CompanyDetailFact icon={Phone} label="Telefone">
+              {phone}
+            </CompanyDetailFact>
+            <CompanyDetailFact icon={Calendar} label="Cadastro">
+              {formatDate(company.createdAt)}
+            </CompanyDetailFact>
+            <CompanyDetailFact icon={UserCog} label="Resp. comercial">
+              {company.commercialOwnerName}
+            </CompanyDetailFact>
+          </dl>
+
+          <div className="company-detail-stats company-detail-stats--hero">
+            <button
+              type="button"
+              className="company-detail-stat company-detail-stat-link"
+              onClick={() => setActiveTab('gestores')}
+            >
               <Users size={18} aria-hidden="true" />
               <span>Gestores RH</span>
               <strong>{managerCount}</strong>
-            </div>
-            <div className="company-detail-stat">
+              <ChevronRight size={16} className="company-detail-stat-chevron" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="company-detail-stat company-detail-stat-link"
+              onClick={() => setActiveTab('colaboradores')}
+            >
               <UserCog size={18} aria-hidden="true" />
               <span>Colaboradores</span>
               <strong>{employeeCount}</strong>
-            </div>
+              <ChevronRight size={16} className="company-detail-stat-chevron" aria-hidden="true" />
+            </button>
           </div>
         </div>
 
@@ -438,9 +521,19 @@ export function CompanyEditScreen({
                 corporativo.
               </p>
             </div>
-            <code className="enrollment-code-admin company-detail-enrollment-code">
-              {company.enrollmentCode}
-            </code>
+            <div className="company-detail-enrollment-code-row">
+              <code className="enrollment-code-admin company-detail-enrollment-code">
+                {company.enrollmentCode}
+              </code>
+              <button
+                type="button"
+                className="btn-ghost btn-sm company-detail-enrollment-copy-btn"
+                onClick={() => void copyEnrollmentCode()}
+              >
+                <Copy size={16} aria-hidden="true" />
+                {enrollmentCopied ? 'Copiado' : 'Copiar'}
+              </button>
+            </div>
           </div>
         ) : null}
 
@@ -452,6 +545,7 @@ export function CompanyEditScreen({
       </section>
 
       <section className="panel company-detail-workspace">
+        <div className="company-detail-tabs-shell">
         <div
           className="unit-edit-tabs company-detail-tabs"
           role="tablist"
@@ -480,11 +574,13 @@ export function CompanyEditScreen({
                   if (tab.id === 'colaboradores') setEmployeePage(1);
                 }}
               >
-                {tab.label}
+                <span className="company-detail-tab-label-full">{tab.label}</span>
+                <span className="company-detail-tab-label-short">{tab.shortLabel}</span>
                 {count != null ? <span className="company-detail-tab-badge">{count}</span> : null}
               </button>
             );
           })}
+        </div>
         </div>
 
         {activeTab === 'cadastral' ? (
@@ -539,7 +635,21 @@ export function CompanyEditScreen({
 
             {company.canDelete === false && company.deleteBlockedReason ? (
               <div className="alert-banner alert-banner-warning company-detail-delete-hint">
-                {company.deleteBlockedReason}
+                <p>{company.deleteBlockedReason}</p>
+                {!readOnly && (company.employees?.length || managerCount > 0) ? (
+                  <p className="company-detail-delete-hint__actions">
+                    {managerCount > 0 ? (
+                      <button type="button" className="btn-ghost btn-sm" onClick={() => setActiveTab('gestores')}>
+                        Ir para Gestores
+                      </button>
+                    ) : null}
+                    {employees.length > 0 ? (
+                      <button type="button" className="btn-ghost btn-sm" onClick={() => setActiveTab('colaboradores')}>
+                        Ir para Colaboradores
+                      </button>
+                    ) : null}
+                  </p>
+                ) : null}
               </div>
             ) : null}
 
@@ -674,7 +784,12 @@ export function CompanyEditScreen({
                   key={emp.id}
                   employee={emp}
                   busy={busy}
-                  readOnly={readOnly}
+                  canRemove
+                  menuOpen={openEmployeeMenuId === emp.id}
+                  onMenuToggle={() =>
+                    setOpenEmployeeMenuId((prev) => (prev === emp.id ? null : emp.id))
+                  }
+                  onMenuClose={() => setOpenEmployeeMenuId(null)}
                   onView={onViewEmployee ? () => onViewEmployee(emp.id) : undefined}
                   onRemove={() => removeEmployee(emp)}
                 />

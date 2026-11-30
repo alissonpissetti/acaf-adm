@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { Building2, Mail, Phone, User } from 'lucide-react';
 import { getCompanyEmployeeProfile, patchCompanyEmployeeCpf } from '../api/admin.js';
 import { AppLoadingPanel } from '../components/crud/AppLoading.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { formatDate, formatDateTime, formatMoney } from '../utils/finance.js';
 import { formatCpfInput, normalizeCpf } from '../utils/person.js';
 import { isValidCpf } from '../utils/pix.js';
+import { personInitials } from '../utils/companiesList.js';
 
 const EMPLOYEE_STATUS_LABEL = {
   pending: 'Pendente',
@@ -31,6 +33,14 @@ const CHECKIN_TYPE_LABEL = {
   connect_member: 'Plano mensal',
   daily_pass: 'Diária',
 };
+
+function formatPhoneDisplay(value) {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 7) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+}
 
 function StatCard({ label, value, hint }) {
   return (
@@ -125,53 +135,86 @@ export function CompanyEmployeeProfileScreen({
       <PageHeader
         breadcrumbs={[
           { label: 'Empresas', onClick: onBack },
-          { label: company.tradeName, onClick: onBack },
+          { label: company.tradeName || company.legalName, onClick: onBack },
           { label: employee.name },
         ]}
         title={employee.name}
-        subtitle={`Colaborador · ${company.tradeName}`}
+        subtitle={`Colaborador · ${company.tradeName || company.legalName}`}
         actions={
-          <button type="button" className="btn-ghost" onClick={onBack}>
+          <button
+            type="button"
+            className="btn-ghost company-employee-profile-back"
+            onClick={onBack}
+          >
             Voltar para empresa
           </button>
         }
       />
 
-      <section className="panel company-detail-hero">
-        <div className="company-detail-hero-body">
-          <div className="company-detail-hero-main">
-            <span className={EMPLOYEE_STATUS_CLASS[employee.status] ?? 'badge badge-muted'}>
-              {EMPLOYEE_STATUS_LABEL[employee.status] ?? employee.status}
-            </span>
-            <p className="company-detail-meta company-detail-meta--compact">
-              <span>
-                {employee.email || 'E-mail não informado'}
-                {employee.mobilePhone ? ` · ${employee.mobilePhone}` : ''}
-                {readOnly && employee.cpf ? ` · CPF ${employee.cpf}` : ''}
-                {readOnly && !employee.cpf ? ' · CPF não informado' : ''}
+      <section className="panel company-detail-hero company-employee-profile-hero">
+        <div className="company-employee-profile-hero-head">
+          <div className="company-employee-profile-identity">
+            <div className="company-employee-avatar company-employee-profile-avatar" aria-hidden="true">
+              {personInitials(employee.name)}
+            </div>
+            <div className="company-employee-profile-identity-copy">
+              <span className={EMPLOYEE_STATUS_CLASS[employee.status] ?? 'badge badge-muted'}>
+                {EMPLOYEE_STATUS_LABEL[employee.status] ?? employee.status}
               </span>
-              <span>
-                Empresa: <strong>{client.companyName || company.tradeName}</strong>
+              <h2 className="company-employee-profile-title">{employee.name}</h2>
+              <p className="company-employee-profile-subtitle">
+                {RELATIONSHIP_LABEL[client.relationship] ?? client.relationship}
                 {' · '}
-                Perfil:{' '}
-                <strong>{RELATIONSHIP_LABEL[client.relationship] ?? client.relationship}</strong>
-              </span>
-            </p>
+                {client.companyName || company.tradeName || company.legalName}
+              </p>
+            </div>
           </div>
-          <div className="company-detail-stats employee-profile-stats">
-            <StatCard label="Check-ins totais" value={client.totalCheckIns ?? 0} />
-            <StatCard label="Check-ins no mês" value={client.checkInsThisMonth ?? 0} />
-            <StatCard label="Diárias totais" value={client.dailyPassesTotal ?? 0} />
-            <StatCard
-              label="Diárias no mês"
-              value={client.dailyPassesThisMonth ?? 0}
-              hint={
-                client.dailyPassPricePaid != null
-                  ? `Última diária: ${formatMoney(client.dailyPassPricePaid)}`
-                  : null
-              }
-            />
+        </div>
+
+        <dl className="employee-profile-facts">
+          <div className="employee-profile-fact">
+            <dt>
+              <Mail size={14} aria-hidden="true" />
+              E-mail
+            </dt>
+            <dd>{employee.email || '—'}</dd>
           </div>
+          <div className="employee-profile-fact">
+            <dt>
+              <Phone size={14} aria-hidden="true" />
+              Celular
+            </dt>
+            <dd>{employee.mobilePhone ? formatPhoneDisplay(employee.mobilePhone) : '—'}</dd>
+          </div>
+          <div className="employee-profile-fact">
+            <dt>
+              <User size={14} aria-hidden="true" />
+              CPF
+            </dt>
+            <dd>{employee.cpf || '—'}</dd>
+          </div>
+          <div className="employee-profile-fact">
+            <dt>
+              <Building2 size={14} aria-hidden="true" />
+              Empresa
+            </dt>
+            <dd>{client.companyName || company.tradeName || company.legalName || '—'}</dd>
+          </div>
+        </dl>
+
+        <div className="company-detail-stats employee-profile-stats company-employee-profile-stats">
+          <StatCard label="Check-ins totais" value={client.totalCheckIns ?? 0} />
+          <StatCard label="Check-ins no mês" value={client.checkInsThisMonth ?? 0} />
+          <StatCard label="Diárias totais" value={client.dailyPassesTotal ?? 0} />
+          <StatCard
+            label="Diárias no mês"
+            value={client.dailyPassesThisMonth ?? 0}
+            hint={
+              client.dailyPassPricePaid != null
+                ? `Última diária: ${formatMoney(client.dailyPassPricePaid)}`
+                : null
+            }
+          />
         </div>
       </section>
 
