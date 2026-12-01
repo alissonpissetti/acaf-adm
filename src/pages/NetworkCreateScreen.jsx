@@ -4,6 +4,7 @@ import { CrudAlerts } from '../components/crud/CrudAlerts.jsx';
 import { CrudFormActions } from '../components/crud/CrudFormActions.jsx';
 import { NetworkLogoField } from '../components/NetworkLogoField.jsx';
 import { NetworkSocialFields } from '../components/NetworkSocialFields.jsx';
+import '../styles/partner-edit.css';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { emptyNetworkSocial } from '../utils/networkSocial.js';
 
@@ -47,24 +48,24 @@ export function NetworkCreateScreen({ onBack, onCreated }) {
           <h2>Dados da rede</h2>
         </div>
         <div className="panel-body">
-          <form className="form-grid" onSubmit={onSubmit}>
+          <form className="form-grid partner-network-form-standard" onSubmit={onSubmit}>
             <section className="form-section field-span-full">
               <h3 className="form-section-title">Identidade</h3>
-              <div className="form-grid-inner">
-                <div className="field-span-full">
-                  <NetworkLogoField onChange={setLogoFile} disabled={busy} />
+              <div className="partner-create-identity">
+                <NetworkLogoField onChange={setLogoFile} disabled={busy} />
+                <div className="partner-create-identity-fields">
+                  <label>
+                    <span>Nome comercial da rede</span>
+                    <input
+                      className="input"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Ex.: Carpe Diem Academia"
+                      autoFocus
+                      required
+                    />
+                  </label>
                 </div>
-                <label>
-                  <span>Nome comercial da rede</span>
-                  <input
-                    className="input"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Ex.: Carpe Diem Academia"
-                    autoFocus
-                    required
-                  />
-                </label>
               </div>
             </section>
 

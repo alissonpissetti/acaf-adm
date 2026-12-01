@@ -34,6 +34,7 @@ import {
   writeWhatsAppMessagesCache,
 } from '../utils/whatsappInboxMessagesCache.js';
 import { prefetchWhatsAppAvatars } from '../utils/whatsappAvatarCache.js';
+import { threadMatchesInboxPhoneQuery } from '../utils/whatsappInboxNavigation.js';
 import { CrudAlerts } from '../components/crud/CrudAlerts.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { useEvolutionInboxSocket } from '../hooks/useEvolutionInboxSocket.js';
@@ -518,6 +519,7 @@ export function WhatsAppInboxPage() {
   const inboxSocketConnectedRef = useRef(false);
   const threadsRefreshTimerRef = useRef(null);
   const threadsCountRef = useRef(0);
+  const inboxDeepLinkQueryRef = useRef(null);
   threadsCountRef.current = threads.length;
   activeThreadRef.current = activeThread;
 
@@ -734,6 +736,23 @@ export function WhatsAppInboxPage() {
     },
     [selectedKey],
   );
+
+  useEffect(() => {
+    const query = location.state?.threadQuery;
+    if (typeof query !== 'string' || !query.trim()) return;
+    const trimmed = query.trim();
+    inboxDeepLinkQueryRef.current = trimmed;
+    setThreadQuery(trimmed);
+  }, [location.key, location.state?.threadQuery]);
+
+  useEffect(() => {
+    const pending = inboxDeepLinkQueryRef.current;
+    if (!pending || !threads.length) return;
+    const match = threads.find((thread) => threadMatchesInboxPhoneQuery(thread, pending));
+    if (!match) return;
+    inboxDeepLinkQueryRef.current = null;
+    selectThread(match);
+  }, [threads, selectThread]);
 
   useEffect(() => {
     if (!activeThread?.threadKey) {

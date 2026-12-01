@@ -11,8 +11,9 @@ import { CurrencyBrlInput } from './CurrencyBrlInput.jsx';
 import { PayableAttachmentsField } from './PayableAttachmentsField.jsx';
 import { PayerSelect } from './PayerSelect.jsx';
 import { SupplierSelect } from './SupplierSelect.jsx';
+import { fetchPayerOptions, fetchSupplierOptions } from '../api/finance.js';
 import { confirmCrudDelete, confirmEntryCancel } from '../crud/crudUtils.js';
-import { dateFilter, selectFilter, buildDueDateHorizonFilter } from '../crud/filterUtils.js';
+import { dateFilter, selectFilter, textFilter, buildDueDateHorizonFilter } from '../crud/filterUtils.js';
 import { useCrudList } from '../crud/useCrudList.js';
 import { useCrudRouter } from '../crud/useCrudRouter.js';
 import { formatDate, formatDateTime, formatMoney, fromDateTimeLocalValue, statusClass, statusLabel, toDateTimeLocalValue } from '../utils/finance.js';
@@ -735,26 +736,88 @@ export function CashEntryPage({
   draftStorageKey,
   uploadAttachments,
   deleteAttachment,
+  searchPlaceholder,
 }) {
   const router = useCrudRouter();
   const resolvedBuildPayload = buildPayload ?? (enablePayerSelect ? buildReceivablePayload : buildPayablePayload);
   const [entries, setEntries] = useState([]);
+  const [payerFilterOptions, setPayerFilterOptions] = useState([]);
+  const [supplierFilterOptions, setSupplierFilterOptions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const filterDefinitions = useMemo(
-    () => [
+  useEffect(() => {
+    if (!enablePayerSelect) return;
+    fetchPayerOptions()
+      .then((rows) => setPayerFilterOptions(Array.isArray(rows) ? rows : []))
+      .catch(() => setPayerFilterOptions([]));
+  }, [enablePayerSelect]);
+
+  useEffect(() => {
+    if (!enableSupplierSelect) return;
+    fetchSupplierOptions()
+      .then((rows) => setSupplierFilterOptions(Array.isArray(rows) ? rows : []))
+      .catch(() => setSupplierFilterOptions([]));
+  }, [enableSupplierSelect]);
+
+  const filterDefinitions = useMemo(() => {
+    const definitions = [
       selectFilter('status', 'Status', 'status', [
-        { value: 'open', label: statusLabel('open') },
+        { value: 'pending', label: statusLabel('pending') },
+        { value: 'overdue', label: statusLabel('overdue') },
         { value: 'settled', label: statusLabel('settled') },
         { value: 'cancelled', label: statusLabel('cancelled') },
       ]),
-      dateFilter('dueDate', 'Vencimento', 'dueDate'),
-    ],
-    [],
-  );
+    ];
+
+    if (enablePayerSelect) {
+      definitions.push(
+        selectFilter('payerKind', 'Tipo de pagador', 'payerKind', [
+          { value: 'company', label: 'Empresa' },
+          { value: 'client', label: 'Cliente (usuário)' },
+          { value: 'partner', label: 'Parceiro' },
+        ]),
+        selectFilter(
+          'payerKey',
+          'Pagador',
+          'payerFilterKey',
+          payerFilterOptions.map((option) => ({
+            value: option.key,
+            label: `${option.name} — ${option.kindLabel}`,
+          })),
+        ),
+        textFilter('counterpartName', 'Nome do pagador', 'counterpartName', 'Parte do nome'),
+      );
+    }
+
+    if (enableSupplierSelect) {
+      definitions.push(
+        selectFilter(
+          'supplierId',
+          'Fornecedor',
+          'supplierId',
+          supplierFilterOptions.map((option) => ({
+            value: option.id,
+            label: option.name,
+          })),
+        ),
+        textFilter('counterpartName', 'Nome do fornecedor', 'counterpartName', 'Parte do nome'),
+      );
+    }
+
+    definitions.push(
+      dateFilter('dueDate', 'Vencimento (período)', 'dueDate'),
+      dateFilter(
+        'settledAt',
+        'Liquidação (período)',
+        (row) => (row.settledAt ? String(row.settledAt).slice(0, 10) : ''),
+      ),
+    );
+
+    return definitions;
+  }, [enablePayerSelect, enableSupplierSelect, payerFilterOptions, supplierFilterOptions]);
 
   const defaultFieldFilters = useMemo(
     () => (defaultListHorizonDays ? [buildDueDateHorizonFilter(defaultListHorizonDays)] : []),
@@ -770,6 +833,13 @@ export function CashEntryPage({
             ? `${entry.costCenter.code} — ${entry.costCenter.name}`
             : '',
           accountPlanName: accountPlanLabel(entry),
+          payerFilterKey:
+            entry.payerKey ??
+            (entry.platformUserId ? `client:${entry.platformUserId}` : ''),
+          payerName: entry.payer?.name ?? entry.counterpartName ?? '',
+          payerKindLabel: entry.payer?.kindLabel ?? entry.payerKindLabel ?? '',
+          supplierId: entry.supplierId ?? entry.supplier?.id ?? '',
+          supplierName: entry.supplier?.name ?? entry.counterpartName ?? '',
           hasPaymentReceipt: (entry.attachments ?? []).some(
             (attachment) => attachment.kind === 'payment_receipt',
           ),
@@ -778,7 +848,17 @@ export function CashEntryPage({
       [entries],
     ),
     {
-      searchKeys: ['description', 'counterpartName', 'category', 'accountPlanName', 'costCenterName'],
+      searchKeys: [
+        'description',
+        'counterpartName',
+        'payerName',
+        'supplierName',
+        'category',
+        'accountPlanName',
+        'costCenterName',
+        'payerKindLabel',
+      ],
+      defaultPageSize: 20,
       filterDefinitions,
       defaultFieldFilters,
       defaultSort: { key: 'dueDate', direction: 'asc' },
@@ -1083,7 +1163,17 @@ export function CashEntryPage({
         message={message}
         query={list.query}
         onQueryChange={list.onQueryChange}
-        searchPlaceholder="Buscar por descrição, contraparte ou plano de conta"
+        toolbarLayout="compact"
+        toolbarWrapClassName="crud-list-toolbar finance-cash-toolbar"
+        panelClassName="crud-list-panel finance-cash-list-panel"
+        searchPlaceholder={
+          searchPlaceholder ??
+          (enablePayerSelect
+            ? 'Buscar por descrição, nome do pagador, plano de conta ou centro de custo'
+            : enableSupplierSelect
+              ? 'Buscar por descrição, fornecedor, plano de conta ou centro de custo'
+              : 'Buscar por descrição, contraparte ou plano de conta')
+        }
         sortKey={list.sortKey}
         sortDirection={list.sortDirection}
         onSortChange={list.setSort}

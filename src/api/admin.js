@@ -428,6 +428,19 @@ export function getCompanyMonthlyStatement(companyId, monthKey) {
   );
 }
 
+export function getCompanyMonthlyStatementEmployeeCheckIns(companyId, monthKey, employeeId) {
+  return fetchApi(
+    `/api/admin/companies/${companyId}/monthly-statements/${encodeURIComponent(monthKey)}/employees/${encodeURIComponent(employeeId)}/check-ins`,
+  );
+}
+
+export function createCompanyInvoiceCheckoutLink(companyId, monthKey) {
+  return fetchApi(
+    `/api/admin/companies/${companyId}/monthly-statements/${encodeURIComponent(monthKey)}/checkout-link`,
+    { method: 'POST' },
+  );
+}
+
 export function listCompanyMembershipFees(companyId) {
   return fetchApi(`/api/admin/companies/${companyId}/membership-fees`);
 }

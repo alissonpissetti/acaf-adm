@@ -17,7 +17,6 @@ import { CrudAlerts } from '../components/crud/CrudAlerts.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { CrudPagination } from '../components/crud/CrudListToolbar.jsx';
 import { CompanyManagersField } from '../components/CompanyManagersField.jsx';
-import { CompanyMonthlyStatementsSection } from '../components/CompanyMonthlyStatementsSection.jsx';
 import { PayerMembershipFeesSection } from '../components/PayerMembershipFeesSection.jsx';
 import { CompanyUsageSection } from '../components/companies/CompanyUsageSection.jsx';
 import { CompanyManagerOnboardingPanel } from '../components/companies/CompanyManagerOnboardingPanel.jsx';
@@ -542,6 +541,19 @@ export function CompanyEditScreen({
             Empresa aguardando aprovação. Após aprovar, o código de adesão será gerado automaticamente.
           </div>
         ) : null}
+
+        {managerCount === 0 ? (
+          <CompanyManagerOnboardingPanel
+            companyId={companyId}
+            companyEmail={company.email}
+            managerCount={managerCount}
+            inviteMeta={company.managerOnboardingInvite}
+            disabled={busy}
+            autoEnsureLink
+            variant="hero"
+            onChanged={load}
+          />
+        ) : null}
       </section>
 
       <section className="panel company-detail-workspace">
@@ -589,15 +601,6 @@ export function CompanyEditScreen({
             role="tabpanel"
             aria-label="Cadastral"
           >
-            <CompanyManagerOnboardingPanel
-              companyId={companyId}
-              companyEmail={company.email}
-              managerCount={managerCount}
-              inviteMeta={company.managerOnboardingInvite}
-              disabled={busy || readOnly}
-              onChanged={load}
-            />
-
             <dl className="detail-grid detail-grid-dl">
               <div>
                 <dt>Razão social</dt>
@@ -707,8 +710,12 @@ export function CompanyEditScreen({
 
         {activeTab === 'extrato' ? (
           <div className="company-detail-tab-body company-detail-tab-stack" role="tabpanel" aria-label="Extrato">
-            <PayerMembershipFeesSection payerKind="company" payerId={companyId} showInvoice />
-            <CompanyMonthlyStatementsSection companyId={companyId} />
+            <PayerMembershipFeesSection
+              payerKind="company"
+              payerId={companyId}
+              showInvoice
+              includeUsageDetail
+            />
           </div>
         ) : null}
 

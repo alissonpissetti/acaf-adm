@@ -4,7 +4,7 @@ import { getAdminOverview } from '../api/admin.js';
 import { getHealth } from '../api/client.js';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { PayingLivesDiagnosticsChips } from '../components/PayingLivesDiagnosticsChips.jsx';
-import { PayingLivesEvolutionChart } from '../components/PayingLivesEvolutionChart.jsx';
+import { PayingLivesMonthlyBarChart } from '../components/PayingLivesMonthlyBarChart.jsx';
 import { API_URL } from '../config.js';
 
 const OVERVIEW_POLL_MS = 30_000;
@@ -52,6 +52,38 @@ function DashboardKpiCard({ label, hint, main, footer, compact = false }) {
 }
 
 /** Aceita ISO ou YYYY-MM-DD. */
+function formatMonthKeyPt(monthKey) {
+  if (!monthKey || !/^\d{4}-\d{2}$/.test(String(monthKey))) return '—';
+  const [y, m] = monthKey.split('-').map(Number);
+  return new Date(y, m - 1, 15).toLocaleDateString('pt-BR', {
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
+/** Fallback quando a API ainda não envia acafPayingLivesMonthlyHistory (só pico por snapshot). */
+function monthlyHistoryFromOverview(overview) {
+  if (overview?.acafPayingLivesMonthlyHistory?.length) {
+    return overview.acafPayingLivesMonthlyHistory;
+  }
+  const snaps = overview?.acafPayingLivesSnapshots ?? [];
+  if (!snaps.length) return [];
+  const byMonth = new Map();
+  for (const row of snaps) {
+    const monthKey = String(row.date ?? '').slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(monthKey)) continue;
+    const peak = Math.max(byMonth.get(monthKey)?.snapshotPeak ?? 0, Number(row.payingLivesCount) || 0);
+    byMonth.set(monthKey, {
+      monthKey,
+      newHolders: peak,
+      returningHolders: 0,
+      totalHolders: peak,
+      snapshotPeak: peak,
+    });
+  }
+  return [...byMonth.values()].sort((a, b) => a.monthKey.localeCompare(b.monthKey));
+}
+
 function formatPtDateOnly(value) {
   if (!value) return '';
   const m = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -258,7 +290,9 @@ export function DashboardPage() {
           <div className="panel-body">
             <div className="acaf-lives-kpi-grid">
               <article className="acaf-lives-kpi acaf-lives-kpi--primary">
-                <span className="stat-label">Vidas pagantes (mês)</span>
+                <span className="stat-label">
+                  Vidas pagantes ({formatMonthKeyPt(overview.acafPayingLivesDiagnostics?.monthPrefix)})
+                </span>
                 <strong className="acaf-lives-value">{formatPtNumber(overview.acafPayingLivesCount)}</strong>
                 <PayingLivesDiagnosticsChips diagnostics={overview.acafPayingLivesDiagnostics} />
                 {overview.acafPayingLivesDiagnostics?.checkInLogTotal === 0 ? (
@@ -270,11 +304,29 @@ export function DashboardPage() {
                 ) : overview.acafPayingLivesDiagnostics?.count === 0 &&
                   overview.acafPayingLivesDiagnostics?.lastPlanCheckIn ? (
                   <p className="muted acaf-lives-hint" style={{ marginTop: '0.75rem' }}>
-                    Há check-in de plano no histórico, mas fora do mês {overview.acafPayingLivesDiagnostics.monthPrefix}
-                    . Último: {overview.acafPayingLivesDiagnostics.lastPlanCheckIn.holderName || '—'} em{' '}
-                    {formatPtDateOnly(overview.acafPayingLivesDiagnostics.lastPlanCheckIn.validatedAt?.slice(0, 10)) ||
-                      '—'}
-                    .
+                    {overview.acafPayingLivesDiagnostics.previousMonthPeakPayingLives > 0 ||
+                    overview.acafPayingLivesDiagnostics.previousMonthCheckInHolders > 0 ? (
+                      <>
+                        A competência é o mês civil (Brasília): em{' '}
+                        {formatMonthKeyPt(overview.acafPayingLivesDiagnostics.monthPrefix)} o KPI só sobe com check-in
+                        de plano neste período. O mês anterior (
+                        {formatMonthKeyPt(overview.acafPayingLivesDiagnostics.previousMonthPrefix)}) fechou com{' '}
+                        {formatPtNumber(
+                          overview.acafPayingLivesDiagnostics.previousMonthPeakPayingLives ??
+                            overview.acafPayingLivesDiagnostics.previousMonthCheckInHolders,
+                        )}{' '}
+                        vida(s). Último check-in:{' '}
+                        {overview.acafPayingLivesDiagnostics.lastPlanCheckIn.holderName || '—'} em{' '}
+                        {formatShortIso(overview.acafPayingLivesDiagnostics.lastPlanCheckIn.validatedAt) || '—'}.
+                      </>
+                    ) : (
+                      <>
+                        Há check-in de plano no histórico, mas fora de{' '}
+                        {formatMonthKeyPt(overview.acafPayingLivesDiagnostics.monthPrefix)}. Último:{' '}
+                        {overview.acafPayingLivesDiagnostics.lastPlanCheckIn.holderName || '—'} em{' '}
+                        {formatShortIso(overview.acafPayingLivesDiagnostics.lastPlanCheckIn.validatedAt) || '—'}.
+                      </>
+                    )}
                   </p>
                 ) : null}
               </article>
@@ -296,11 +348,7 @@ export function DashboardPage() {
               ) : null}
             </div>
 
-            <PayingLivesEvolutionChart
-              snapshots={overview.acafPayingLivesSnapshots}
-              liveCount={overview.acafPayingLivesCount}
-              tiers={overview.acafRepasseTiers}
-            />
+            <PayingLivesMonthlyBarChart monthlyHistory={monthlyHistoryFromOverview(overview)} />
 
             {overview.acafRepassePersistence ? (
               <div className="acaf-repasse-persistence muted">

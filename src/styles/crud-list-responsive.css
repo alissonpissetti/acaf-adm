@@ -92,6 +92,24 @@
   margin-inline: auto;
 }
 
+.users-list-phone-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+
+.users-list-phone-wa {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.users-list-phone-wa:hover {
+  text-decoration: underline;
+}
+
 .data-table.crud-list-cards-table--users th.data-table-col-user-avatar,
 .data-table.crud-list-cards-table--users td.data-table-col-user-avatar {
   width: 3rem;
@@ -104,6 +122,11 @@
 .data-table.crud-list-cards-table--users th.data-table-col-user-name,
 .data-table.crud-list-cards-table--users td.data-table-col-user-name {
   min-width: 10rem;
+}
+
+.data-table.crud-list-cards-table--users th.data-table-col-user-email,
+.data-table.crud-list-cards-table--users td.data-table-col-user-email {
+  min-width: 12rem;
 }
 
 .data-table.crud-list-cards-table--users th.data-table-col-user-status,
@@ -319,6 +342,23 @@
     grid-row: 1;
     font-size: 1rem;
     line-height: 1.3;
+  }
+
+  .table-wrap-responsive .data-table.crud-list-cards-table--users td.data-table-col-user-email {
+    grid-column: 3;
+    grid-row: 2;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    color: var(--text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .table-wrap-responsive .data-table.crud-list-cards-table--users td.data-table-col-user-phone {
+    grid-column: 3;
+    grid-row: 3;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
   }
 
   .table-wrap-responsive .data-table.crud-list-cards-table--users td.data-table-col-row-menu {

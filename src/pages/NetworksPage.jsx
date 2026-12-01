@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { CrudListToolbar } from '../components/crud/CrudListToolbar.jsx';
+import { selectFilter } from '../crud/filterUtils.js';
 import { useSearchParams } from 'react-router-dom';
 import { deleteNetwork, getNetworks, getUnits, purgeAcafImportedNetworks } from '../api/admin.js';
 import { listCityOptions, networkIdsInCity } from '../utils/networksMapGeo.js';
@@ -160,6 +162,60 @@ export function NetworksPage() {
     }
     return rows;
   }, [networksEnriched, units, mapCityFilter, partnerAccessFilter]);
+
+  const pageFilterDefinitions = useMemo(() => {
+    const defs = [
+      selectFilter(
+        'partnerAccess',
+        'Acesso portal parceiro',
+        'partnerAccess',
+        PARTNER_ACCESS_FILTER_OPTIONS.filter((opt) => opt.value !== 'all'),
+      ),
+    ];
+    if (mapCityOptions.length) {
+      defs.push({
+        id: 'mapCity',
+        label: 'Cidade (mapa + lista)',
+        type: 'select',
+        field: 'mapCity',
+        options: mapCityOptions.map((c) => ({
+          value: c.key,
+          label: `${c.label} (${c.count})`,
+        })),
+      });
+    }
+    return defs;
+  }, [mapCityOptions]);
+
+  const pageToolbarFieldFilters = useMemo(() => {
+    const active = [];
+    if (partnerAccessFilter && partnerAccessFilter !== 'all') {
+      active.push({ id: 'partnerAccess', value: partnerAccessFilter });
+    }
+    if (mapCityFilter) {
+      active.push({ id: 'mapCity', value: mapCityFilter });
+    }
+    return active;
+  }, [mapCityFilter, partnerAccessFilter]);
+
+  const handlePageToolbarFilter = useCallback((filter) => {
+    if (filter.id === 'partnerAccess') {
+      setPartnerAccessFilter(filter.value || 'all');
+    }
+    if (filter.id === 'mapCity') {
+      setMapCityFilter(filter.value || '');
+    }
+  }, []);
+
+  const handlePageToolbarFilterRemove = useCallback((id) => {
+    if (id === 'partnerAccess') setPartnerAccessFilter('all');
+    if (id === 'mapCity') setMapCityFilter('');
+  }, []);
+
+  const handlePageToolbarFilterClear = useCallback(() => {
+    setPartnerAccessFilter('all');
+    setMapCityFilter('');
+  }, []);
 
   const mapNetworkIdsFilter = useMemo(() => {
     const fromPartner =
@@ -410,36 +466,21 @@ export function NetworksPage() {
         </section>
       ) : null}
       <div className="networks-list-layout-header">
-        {listLayout !== 'list' ? (
-          <div className="networks-page-filters-card" role="region" aria-label="Filtros da página">
-            <p className="crud-list-toolbar-title">Filtros</p>
-            <label className="crud-toolbar-field">
-              <span className="crud-toolbar-label">Buscar (rede, contato, e-mail ou CNPJ)</span>
-              <input
-                className="input crud-toolbar-input"
-                type="search"
-                value={networkSearchQuery}
-                onChange={(e) => setNetworkSearchQuery(e.target.value)}
-                placeholder="Nome, contato, e-mail, razão social ou CNPJ"
-                autoComplete="off"
-              />
-            </label>
-            <label className="crud-toolbar-field">
-              <span className="crud-toolbar-label">Acesso portal parceiro</span>
-              <select
-                className="crud-toolbar-select"
-                value={partnerAccessFilter}
-                onChange={(e) => setPartnerAccessFilter(e.target.value)}
-                aria-label="Filtrar por onboarding do portal parceiro"
-              >
-                {PARTNER_ACCESS_FILTER_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+        {listLayout === 'map' ? (
+          <CrudListToolbar
+            layout="compact"
+            query={networkSearchQuery}
+            onQueryChange={setNetworkSearchQuery}
+            placeholder="Buscar por rede, contato, e-mail, academia (razão social) ou CNPJ"
+            filterDefinitions={pageFilterDefinitions}
+            fieldFilters={pageToolbarFieldFilters}
+            onApplyFieldFilter={handlePageToolbarFilter}
+            onRemoveFieldFilter={handlePageToolbarFilterRemove}
+            onClearFieldFilters={handlePageToolbarFilterClear}
+            showPageSize={false}
+            sortOptions={[]}
+            wrapClassName="networks-page-toolbar networks-partners-toolbar"
+          />
         ) : null}
         <div className="networks-view-toggle" role="group" aria-label="Visualização da lista de redes">
           <button

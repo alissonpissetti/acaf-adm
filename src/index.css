@@ -1135,6 +1135,128 @@ code {
   background: repeating-linear-gradient(90deg, rgba(130, 84, 228, 0.6) 0 3px, transparent 3px 6px);
 }
 
+.acaf-lives-chart__swatch--new {
+  background: #f97316;
+}
+
+.acaf-lives-chart__swatch--returning {
+  background: #4f6bed;
+}
+
+.acaf-lives-chart__legend-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: 0.25rem;
+}
+
+.acaf-lives-chart--monthly-bars .acaf-lives-chart__axis-x {
+  font-size: 9px;
+  fill: var(--text-muted);
+}
+
+.acaf-lives-chart__range-hint {
+  margin: 0.5rem 0 0;
+  font-size: 0.8125rem;
+}
+
+.acaf-lives-chart__bar-new {
+  fill: #f97316;
+}
+
+.acaf-lives-chart__bar-returning {
+  fill: #4f6bed;
+}
+
+.acaf-lives-chart__bar-total {
+  font-size: 10px;
+  font-weight: 600;
+  fill: var(--text);
+}
+
+.acaf-lives-chart__snapshot-peak {
+  stroke: rgba(130, 84, 228, 0.75);
+  stroke-width: 2;
+  stroke-dasharray: 4 3;
+}
+
+.acaf-lives-month-table-wrap {
+  margin-top: 1.25rem;
+  overflow-x: auto;
+}
+
+.acaf-lives-month-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.acaf-lives-month-table th,
+.acaf-lives-month-table td {
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.acaf-lives-month-table th {
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.network-contact-panel {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-elevated, var(--bg));
+}
+
+.network-contact-panel__lead {
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+  max-width: 52rem;
+}
+
+.network-contact-panel__grid {
+  gap: 0.75rem 1rem;
+}
+
+.network-contact-summary {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: rgba(79, 107, 237, 0.04);
+}
+
+.network-contact-summary__list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0.5rem 0 0;
+  font-size: 0.9375rem;
+}
+
+.network-contact-summary__list dt {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.network-contact-summary__list dd {
+  margin: 0;
+}
+
+.network-contact-summary__empty {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+}
+
+.acaf-fiscal-panel {
+  margin-top: 0.5rem;
+}
+
 .acaf-lives-chart__forecasts {
   margin-top: 1rem;
   padding-top: 1rem;
@@ -4728,10 +4850,15 @@ input.input-disabled:disabled {
 
 .company-onboarding-panel {
   margin-bottom: 1.25rem;
-  padding: 1rem 1.1rem;
+  padding: 1rem 1.1rem 1.25rem;
   border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
   border-radius: 0.75rem;
   background: color-mix(in srgb, var(--primary) 4%, #fff);
+}
+
+.company-detail-hero .company-onboarding-panel--hero {
+  margin: 1rem 1.15rem 1.35rem;
+  padding: 1.15rem 1.2rem 1.4rem;
 }
 
 .company-onboarding-panel-head h3 {
@@ -4749,30 +4876,75 @@ input.input-disabled:disabled {
 .company-onboarding-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
+  align-items: center;
+  gap: 0.55rem 0.65rem;
+  margin-bottom: 0.85rem;
+}
+
+.company-onboarding-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.35rem;
+  padding-inline: 1.05rem;
+  line-height: 1.25;
+}
+
+.company-onboarding-action-btn--with-icon {
+  gap: 0.45rem;
 }
 
 .company-onboarding-link-field {
   display: grid;
-  gap: 0.35rem;
+  gap: 0.55rem;
+  margin-top: 0.1rem;
+  padding: 0.9rem 0.95rem 1rem;
+  border-radius: 0.625rem;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, var(--primary) 20%);
+  background: color-mix(in srgb, #fff 92%, var(--primary) 8%);
+}
+
+.company-onboarding-link-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
 .company-onboarding-link-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
+}
+
+.company-onboarding-link-row-icon {
+  flex-shrink: 0;
+  color: var(--text-muted);
 }
 
 .company-onboarding-link-input {
   flex: 1;
   min-width: 0;
-  padding: 0.5rem 0.65rem;
+  padding: 0.55rem 0.7rem;
   border: 1px solid var(--border);
   border-radius: 0.5rem;
   font: inherit;
   font-size: 0.8125rem;
   background: var(--surface);
+}
+
+.company-onboarding-copy-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.company-onboarding-link-expiry {
+  display: block;
+  margin: 0.15rem 0 0;
+  padding-top: 0.15rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
 }
 
 .company-detail-actions--tab {
@@ -5088,45 +5260,603 @@ input.input-disabled:disabled {
   align-items: start;
 }
 
-.payer-membership-fees-lines {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* Rail de meses (espelha portal corporativo) */
+.invoice-month-rail {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.15rem 0.1rem 0.85rem;
+  margin-bottom: 0.25rem;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+.invoice-month-chip {
+  flex: 0 0 auto;
+  min-width: 6.25rem;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.65rem 0.75rem 0.55rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--surface, #fff);
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  font: inherit;
+  color: inherit;
+}
+
+.invoice-month-chip:hover {
+  border-color: var(--accent-border, #94a3b8);
+  background: var(--surface-muted, #f8fafc);
+}
+
+.invoice-month-chip.is-selected {
+  border-color: var(--accent, #2563eb);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent, #2563eb) 35%, transparent);
+  background: var(--accent-soft, #eff6ff);
+}
+
+.invoice-month-chip.is-current:not(.is-selected) {
+  border-color: color-mix(in srgb, var(--accent, #2563eb) 40%, var(--border));
+}
+
+.invoice-month-chip__month {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.invoice-month-chip__year {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.invoice-month-chip__amount {
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.invoice-month-chip__status {
+  margin-top: 0.2rem;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 0.15rem 0.4rem;
+  border-radius: 999px;
+  color: var(--text-muted);
+  background: var(--surface-muted, #f1f5f9);
+}
+
+.invoice-month-chip__status--closed,
+.invoice-month-chip.is-closed .invoice-month-chip__status {
+  color: #166534;
+  background: #ecfdf3;
+}
+
+.invoice-month-chip.is-open .invoice-month-chip__status:not(.invoice-month-chip__status--closed) {
+  color: #92400e;
+  background: #fffbeb;
+}
+
+.payer-membership-fees-panel--portal .payer-membership-fees-panel__body {
+  padding: 0 1rem 1rem;
+}
+
+.payer-membership-fees-rail-wrap {
+  width: 100%;
+  min-width: 0;
+}
+
+.payer-membership-fee-detail {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface, #fff);
+  overflow: hidden;
+}
+
+.payer-membership-fee-detail--settled .payer-membership-fee-detail__head {
+  background: linear-gradient(135deg, #ecfdf3 0%, var(--surface, #fff) 55%);
+}
+
+.payer-membership-fee-detail__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  padding: 1rem 1.15rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.payer-membership-fee-detail__eyebrow {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.payer-membership-fee-detail__title {
+  margin: 0.2rem 0 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.payer-membership-fee-detail__sub {
+  margin: 0.35rem 0 0;
+  font-size: 0.8125rem;
+}
+
+.payer-membership-fee-detail__kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem 1rem;
+  margin: 0;
+  padding: 1rem 1.15rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-muted, #f8fafc);
+}
+
+@media (min-width: 640px) {
+  .payer-membership-fee-detail__kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.payer-membership-fee-detail__kpis div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.payer-membership-fee-detail__kpis dt {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.payer-membership-fee-detail__kpis dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.payer-membership-fee-detail__table-wrap {
+  border: none;
+  border-radius: 0;
+}
+
+.payer-membership-fee-detail__foot-note {
+  margin: 0;
+  padding: 0.85rem 1.15rem;
+  font-size: 0.8125rem;
+  border-top: 1px solid var(--border);
+}
+
+.payer-membership-fees-usage-wrap {
+  width: 100%;
+  margin-top: 1rem;
+  min-width: 0;
+}
+
+.payer-membership-fees-usage-wrap .company-monthly-statements-detail-header {
+  display: none;
+}
+
+.payer-membership-fees-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.payer-membership-fees-panel__link {
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.payer-membership-fees-loading,
+.payer-membership-fees-empty {
+  margin: 0.75rem 1rem;
 }
 
 .payer-membership-fees-table .col-money {
   text-align: right;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .payer-membership-fees-month-row td {
   vertical-align: top;
 }
 
+.payer-membership-fees-month-label {
+  text-transform: capitalize;
+  font-weight: 600;
+}
+
+.payer-membership-fees-detail {
+  min-width: 8rem;
+  max-width: 22rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
 .company-monthly-statements-layout {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr);
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
   align-items: start;
+}
+
+.company-monthly-statements-layout--stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.company-statement-month-picker {
+  max-width: none;
+  min-width: 0;
+}
+
+.company-statement-month-picker-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.company-statement-detail {
+  display: grid;
+  gap: 1rem;
+}
+
+.company-statement-detail .company-statement-block {
+  padding: 0.75rem 0.875rem;
+}
+
+.company-statement-block {
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: #fafbfc;
+}
+
+.company-statement-block-head {
+  margin-bottom: 0.875rem;
+}
+
+.company-statement-block-title {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.company-statement-block-lead {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  max-width: 52rem;
+}
+
+.company-statement-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+@media (min-width: 720px) {
+  .company-statement-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.company-statement-stat {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.625rem;
+  border: 1px solid var(--border);
+  background: var(--surface, #fff);
+}
+
+.company-statement-stat-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.company-statement-stat-value {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.company-statement-stat-hint {
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.company-statement-formula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  margin: 0.875rem 0 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.625rem;
+  background: var(--surface, #fff);
+  border: 1px dashed var(--border);
+  font-size: 0.875rem;
+}
+
+.company-statement-formula-chip {
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.375rem;
+  background: #f1f5f9;
+}
+
+.company-statement-formula-op {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.company-statement-formula-total {
+  font-size: 1.0625rem;
+  color: var(--foreground);
+}
+
+.company-statement-table-wrap {
+  overflow-x: auto;
+}
+
+.company-statement-plan-table th,
+.company-statement-people-table th {
+  font-size: 0.6875rem;
+  white-space: normal;
+  line-height: 1.25;
+  vertical-align: bottom;
+}
+
+.company-statement-people-table th,
+.company-statement-people-table td {
+  padding: 0.8rem 1rem;
+  line-height: 1.45;
+  vertical-align: middle;
+}
+
+.company-statement-people-table tbody tr:not(.company-statement-checkins-row) {
+  border-bottom: 1px solid var(--border);
+}
+
+.company-statement-people-table tbody tr.company-statement-row-expanded {
+  border-bottom: none;
+}
+
+.company-statement-people-table tbody tr.company-statement-row-expanded td {
+  padding-bottom: 0.55rem;
+}
+
+.company-statement-people-name {
+  min-width: 10.5rem;
+  max-width: 16rem;
+}
+
+.company-statement-employee-email {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.company-statement-row--active {
+  background: #f0fdf4;
+}
+
+.company-statement-row--billed {
+  background: #f8fafc;
+}
+
+.company-statement-employee-name-btn {
+  display: inline;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent, #2563eb);
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.company-statement-employee-name-btn:hover {
+  color: var(--accent-strong, #1d4ed8);
+}
+
+.company-statement-employee-name-btn.is-open {
+  font-weight: 700;
+}
+
+.company-statement-checkins-row td {
+  padding: 0.35rem 1rem 1rem;
+  border-top: none;
+  border-bottom: none;
+  background: inherit;
+}
+
+.company-statement-people-table tbody tr.company-statement-checkins-row + tr td {
+  border-top: 1px solid var(--border);
+}
+
+.company-statement-checkins-empty {
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.company-statement-checkins-inner {
+  margin: 0.15rem 0 0.35rem;
+  width: 100%;
+  max-width: none;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+.company-statement-checkins-inner.table-wrap {
+  overflow-x: auto;
+  width: 100%;
+}
+
+.company-statement-checkins-table {
+  width: 100%;
+  max-width: none;
+  table-layout: auto;
+  font-size: 0.8125rem;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+
+.company-statement-people-table .company-statement-checkins-table.data-table tbody td {
+  padding: 0.55rem 0;
+  line-height: 1.4;
+  vertical-align: top;
+  background: transparent;
+  border-top: none;
+  border-bottom: none;
+  overflow: visible;
+  text-overflow: unset;
+  white-space: normal;
+}
+
+.company-statement-people-table .company-statement-checkins-table.data-table tbody tr:not(:last-child) td {
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.company-statement-people-table .company-statement-checkins-table.data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.company-statement-checkins-col-when {
+  width: 9.5rem;
+  white-space: nowrap;
+  padding-right: 1rem;
+  color: var(--text-muted);
+}
+
+.company-statement-checkins-col-type {
+  width: 5rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.company-statement-checkin-type {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.company-statement-exclusion {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  max-width: 14rem;
+  white-space: normal;
+  line-height: 1.35;
+}
+
+@media (min-width: 880px) {
+  .company-monthly-statements-layout--stack {
+    grid-template-columns: minmax(17.5rem, 38%) minmax(0, 1fr);
+    gap: 1rem 1.25rem;
+    align-items: start;
+  }
+
+  .company-statement-month-picker {
+    position: sticky;
+    top: 0.5rem;
+  }
+}
+
+@media (min-width: 1200px) {
+  .company-monthly-statements-layout--stack {
+    grid-template-columns: minmax(19rem, 34%) minmax(0, 1fr);
+  }
+}
+
+.company-monthly-statements-table {
+  table-layout: auto;
+  min-width: 17rem;
+}
+
+.company-monthly-statements-table th,
+.company-monthly-statements-table td {
+  overflow: visible;
+  text-overflow: unset;
+}
+
+.company-monthly-statements-table th:first-child,
+.company-monthly-statements-table td:first-child {
+  white-space: nowrap;
+  min-width: 8.75rem;
+}
+
+.company-monthly-statements-table th.col-status,
+.company-monthly-statements-table td.col-status {
+  white-space: nowrap;
 }
 
 .company-monthly-statements-table .col-money,
 .company-monthly-statements-detail .col-money {
   text-align: right;
   white-space: nowrap;
+  width: 5.75rem;
 }
 
 .company-monthly-statements-table .col-count,
 .company-monthly-statements-detail .col-count {
   text-align: center;
-  width: 4.5rem;
+  width: 3.25rem;
+  min-width: 3.25rem;
+  padding-left: 0.35rem;
+  padding-right: 0.35rem;
 }
 
 .company-monthly-statements-row-selected {
   background: #f0f4ff;
+}
+
+.company-monthly-statements-detail {
+  min-width: 0;
 }
 
 .company-monthly-statements-detail-header {
@@ -5134,13 +5864,14 @@ input.input-disabled:disabled {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.5rem;
 }
 
 .company-monthly-statements-detail-header h3 {
   margin: 0;
-  font-size: 1.0625rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
 }
 
 .company-monthly-statements-summary {
@@ -5158,7 +5889,93 @@ input.input-disabled:disabled {
   font-weight: 600;
 }
 
-@media (max-width: 960px) {
+.company-invoice-checkout-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.875rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.625rem;
+  border: 1px solid var(--border);
+  background: #f8fafc;
+}
+
+.company-invoice-checkout-bar--paid {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.company-invoice-checkout-bar-copy {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.company-invoice-checkout-bar-title {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.company-invoice-checkout-bar-lead {
+  margin: 0.15rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  max-width: 28rem;
+}
+
+.company-invoice-checkout-bar-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: 0 0 auto;
+  gap: 0.15rem;
+  text-align: right;
+}
+
+.company-invoice-checkout-bar-amount > span:first-child {
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+  width: auto;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-weight: 600;
+}
+
+.company-invoice-checkout-bar-amount strong {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.company-invoice-checkout-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  flex: 0 0 auto;
+}
+
+.company-invoice-checkout-bar-url {
+  font-size: 0.8125rem;
+}
+
+.company-invoice-checkout-bar-notice {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--success);
+  font-weight: 500;
+  flex: 1 1 100%;
+}
+
+.company-invoice-checkout-bar-url {
+  flex: 1 1 100%;
+}
+
+.company-invoice-checkout-bar-error {
+  flex: 1 1 100%;
+}
+
+@media (max-width: 879px) {
   .company-monthly-statements-layout {
     grid-template-columns: 1fr;
   }

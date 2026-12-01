@@ -6,9 +6,16 @@ import {
   uploadUnitGalleryPhotos,
   uploadUnitHeroPhoto,
 } from '../api/admin.js';
+import { resolveStoragePublicUrl } from '../utils/storagePublicUrl.js';
+import { resolveUnitPhotoSrc } from '../utils/unitPhotoSrc.js';
 
 const ACCEPT = 'image/png,image/jpeg,image/webp';
 const MAX_GALLERY = 8;
+
+function photoSrc(unitId, ref, kind, index) {
+  const resolved = resolveUnitPhotoSrc(unitId, ref, kind, index);
+  return resolved?.startsWith('/api/') ? resolved : resolveStoragePublicUrl(resolved) ?? resolved;
+}
 
 export function UnitPhotosField({ unitId, heroPhoto, galleryPhotos, onChange, disabled = false, embedded = false }) {
   const [busy, setBusy] = useState(false);
@@ -86,7 +93,10 @@ export function UnitPhotosField({ unitId, heroPhoto, galleryPhotos, onChange, di
           <span className="unit-photo-label">Capa</span>
           <div className="unit-photo-preview hero">
             {heroPhoto ? (
-              <img src={heroPhoto} alt="Capa da unidade" />
+              <img
+                src={photoSrc(unitId, heroPhoto, 'hero')}
+                alt="Capa da unidade"
+              />
             ) : (
               <span className="unit-photo-placeholder">Sem foto</span>
             )}
@@ -141,7 +151,7 @@ export function UnitPhotosField({ unitId, heroPhoto, galleryPhotos, onChange, di
                     aria-label={isCover ? 'Foto de capa atual' : 'Usar como capa'}
                     aria-pressed={isCover}
                   >
-                    <img src={src} alt="" />
+                    <img src={photoSrc(unitId, src, 'gallery', index)} alt="" />
                     {isCover ? <span className="unit-photo-cover-badge">Capa</span> : null}
                   </button>
                   <button

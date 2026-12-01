@@ -1,0 +1,59 @@
+/* Parceiro — complementos alinhados ao painel padrão do admin */
+
+.partner-create-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem 1.25rem;
+}
+
+.partner-create-identity-fields {
+  flex: 1;
+  min-width: min(100%, 16rem);
+}
+
+.partner-create-identity-fields label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+/* Formulário da rede: seções em largura total; campos em colunas no desktop */
+.partner-network-form-standard > .network-contact-panel,
+.partner-network-form-standard > .network-social-panel {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 768px) {
+  .partner-network-form-standard .network-contact-panel__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .partner-network-form-standard .network-contact-panel__grid .field-span-2 {
+    grid-column: 1 / -1;
+  }
+
+  .partner-network-form-standard .network-social-panel .form-grid-inner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .partner-network-form-standard .network-social-panel .form-grid-inner .field-span-full,
+  .partner-network-form-standard .network-social-panel .form-grid-inner .field-span-2 {
+    grid-column: 1 / -1;
+  }
+
+  .partner-network-form-standard .network-platform-fees .network-platform-fees-layout {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: start;
+    gap: 1.25rem 1.5rem;
+  }
+}
+
+@media (min-width: 1100px) {
+  .partner-network-form-standard .network-social-panel .form-grid-inner {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .partner-network-form-standard .network-social-panel .form-grid-inner .field-span-full {
+    grid-column: 1 / -1;
+  }
+}

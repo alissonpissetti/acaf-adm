@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { resolveStoragePublicUrl } from '../utils/storagePublicUrl.js';
 
 /** Miniatura na listagem: se a URL quebrar, mostra inicial como sem logo. */
 export function TableNetworkLogo({ logoUrl, name }) {
@@ -9,13 +10,14 @@ export function TableNetworkLogo({ logoUrl, name }) {
     setFailed(false);
   }, [logoUrl, name]);
 
-  const showImg = Boolean(logoUrl?.trim()) && !failed;
+  const resolvedSrc = resolveStoragePublicUrl(logoUrl);
+  const showImg = Boolean(resolvedSrc) && !failed;
 
   return (
     <div className="table-logo">
       {showImg ? (
         <img
-          src={logoUrl}
+          src={resolvedSrc}
           alt=""
           onError={() => setFailed(true)}
         />

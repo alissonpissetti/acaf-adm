@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { PageHeader } from '../components/PageHeader.jsx';
+import { useAuth } from '../auth/AuthContext.jsx';
+import { buildWhatsAppInboxLink } from '../utils/whatsappInboxNavigation.js';
 import { Avatar } from '../components/Avatar.jsx';
 import { CrudAlerts } from '../components/crud/CrudAlerts.jsx';
 import { CrudListShell } from '../components/crud/CrudListShell.jsx';
@@ -75,8 +78,32 @@ function userStatusBadge(user) {
   );
 }
 
+function UserPhoneCell({ phone, canOpenWhatsApp, returnTo }) {
+  const display = formatPhoneDisplay(phone);
+  if (!display) return '—';
+  const digits = String(phone ?? '').replace(/\D/g, '');
+  const waLink = canOpenWhatsApp ? buildWhatsAppInboxLink(phone, returnTo) : null;
+  return (
+    <div className="users-list-phone-cell">
+      <a href={`tel:+55${digits}`} onClick={(ev) => ev.stopPropagation()}>
+        {display}
+      </a>
+      {waLink ? (
+        <Link
+          to={waLink.pathname}
+          state={waLink.state}
+          className="users-list-phone-wa"
+          title="Abrir conversa no WhatsApp (inbox interno)"
+          onClick={(ev) => ev.stopPropagation()}
+        >
+          WhatsApp
+        </Link>
+      ) : null}
+    </div>
+  );
+}
+
 function UserListIdentity({ user }) {
-  const phone = formatPhoneDisplay(user.mobilePhone);
   return (
     <div className="crud-list-identity users-list-identity">
       <strong className="crud-list-identity__title">{user.name}</strong>
@@ -85,39 +112,10 @@ function UserListIdentity({ user }) {
       >
         {userStatusBadge(user)}
       </span>
-      {user.email ? (
-        <span className="crud-list-identity__meta--mobile crud-list-identity__meta-line">
-          <a href={`mailto:${user.email}`} onClick={(ev) => ev.stopPropagation()}>
-            {user.email}
-          </a>
-        </span>
-      ) : null}
       {user.cpf ? (
-        <span className="crud-list-identity__meta--mobile crud-list-identity__meta-line">
-          CPF {user.cpf}
-        </span>
+        <span className="crud-list-identity__meta-line">CPF {user.cpf}</span>
       ) : null}
-      {phone ? (
-        <span className="crud-list-identity__meta--mobile crud-list-identity__meta-line">
-          <a
-            href={`tel:+55${String(user.mobilePhone).replace(/\D/g, '')}`}
-            onClick={(ev) => ev.stopPropagation()}
-          >
-            {phone}
-          </a>
-        </span>
-      ) : null}
-      {user.jobPositionName ? (
-        <span className="crud-list-identity__meta--mobile crud-list-identity__meta-line">
-          {user.jobPositionName}
-        </span>
-      ) : null}
-      {user.userGroupName ? (
-        <span className="crud-list-identity__meta--mobile crud-list-identity__meta-line muted">
-          {user.userGroupName}
-        </span>
-      ) : null}
-      <span className="crud-list-identity__meta--mobile crud-list-identity__meta-line muted">
+      <span className="crud-list-identity__meta-line muted">
         Cadastro {formatDate(user.createdAt)}
       </span>
     </div>
@@ -136,6 +134,10 @@ export function UsersList({
   onEdit,
   onBulkRemove,
 }) {
+  const location = useLocation();
+  const { hasPermission } = useAuth();
+  const canOpenWhatsApp =
+    hasPermission('comercial.leads') || hasPermission('sistema.evolution');
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [busy, setBusy] = useState(false);
   const [openRowMenuId, setOpenRowMenuId] = useState(null);
@@ -421,7 +423,7 @@ export function UsersList({
               key: 'email',
               label: 'E-mail',
               headerHint: 'E-mail de acesso e contato.',
-              className: 'data-table-col-user-email crud-col-desktop-only',
+              className: 'data-table-col-user-email',
               render: (row) =>
                 row.email ? (
                   <a href={`mailto:${row.email}`} onClick={(ev) => ev.stopPropagation()}>
@@ -432,43 +434,17 @@ export function UsersList({
                 ),
             },
             {
-              key: 'cpf',
-              label: 'CPF',
-              className: 'data-table-col-user-cpf crud-col-desktop-only',
-              render: (row) => row.cpf ?? '—',
-            },
-            {
               key: 'mobilePhone',
               label: 'Celular',
               mobileLabel: 'Cel.',
-              className: 'data-table-col-user-phone crud-col-desktop-only',
-              render: (row) => {
-                const phone = formatPhoneDisplay(row.mobilePhone);
-                if (!phone) return '—';
-                return (
-                  <a
-                    href={`tel:+55${String(row.mobilePhone).replace(/\D/g, '')}`}
-                    onClick={(ev) => ev.stopPropagation()}
-                  >
-                    {phone}
-                  </a>
-                );
-              },
-            },
-            {
-              key: 'jobPositionName',
-              label: 'Cargo',
-              headerHint: 'Cargo organizacional vinculado.',
-              className: 'data-table-col-user-job crud-col-desktop-only',
-              render: (row) => row.jobPositionName ?? '—',
-            },
-            {
-              key: 'userGroupName',
-              label: 'Grupo',
-              headerHint: 'Grupo de permissões de acesso.',
-              headerAbbr: 'Grupo',
-              className: 'data-table-col-user-group crud-col-desktop-only',
-              render: (row) => row.userGroupName ?? '—',
+              className: 'data-table-col-user-phone',
+              render: (row) => (
+                <UserPhoneCell
+                  phone={row.mobilePhone}
+                  canOpenWhatsApp={canOpenWhatsApp}
+                  returnTo={location.pathname}
+                />
+              ),
             },
             {
               key: 'active',
@@ -476,13 +452,6 @@ export function UsersList({
               headerHint: 'Usuário ativo pode acessar a plataforma conforme permissões.',
               className: 'data-table-col-user-status crud-col-desktop-only',
               render: (row) => userStatusBadge(row),
-            },
-            {
-              key: 'createdAt',
-              label: 'Cadastro',
-              headerHint: 'Data de criação do cadastro.',
-              className: 'data-table-col-user-created data-table-cell-numeric crud-col-desktop-only',
-              render: (row) => formatDate(row.createdAt),
             },
             {
               key: 'rowMenu',

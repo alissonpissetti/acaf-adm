@@ -31,8 +31,9 @@ export function ReceivablesPage() {
       enablePayerSelect
       enableRecurrence
       attachmentFlow="inflow"
-      defaultListHorizonDays={30}
+      defaultListHorizonDays={null}
       listStorageKey={LIST_PREFERENCE_KEYS.receivables}
+      searchPlaceholder="Buscar por descrição, nome do pagador, empresa, plano de conta ou centro de custo"
       uploadAttachments={uploadReceivableAttachments}
       deleteAttachment={deleteReceivableAttachment}
     />

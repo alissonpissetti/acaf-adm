@@ -1,8 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
+import { resolveStoragePublicUrl } from '../utils/storagePublicUrl.js';
 
 const ACCEPT = 'image/png,image/jpeg,image/webp,image/svg+xml';
 
-export function NetworkLogoField({ value, onChange, onRemoveLogo, disabled = false }) {
+export function NetworkLogoField({
+  value,
+  onChange,
+  onRemoveLogo,
+  disabled = false,
+  tone = 'default',
+}) {
+  const isHero = tone === 'hero';
   const inputRef = useRef(null);
   const [preview, setPreview] = useState(value ?? null);
   const [fileName, setFileName] = useState('');
@@ -53,8 +61,12 @@ export function NetworkLogoField({ value, onChange, onRemoveLogo, disabled = fal
     setRemoteLoadFailed(false);
   };
 
+  const previewSrc =
+    preview?.startsWith('blob:') || preview?.startsWith('data:')
+      ? preview
+      : resolveStoragePublicUrl(preview);
   const showImage =
-    Boolean(preview) && (!remoteLoadFailed || (preview?.startsWith('blob:') ?? false));
+    Boolean(previewSrc) && (!remoteLoadFailed || (preview?.startsWith('blob:') ?? false));
   const canRemoveSaved =
     typeof onRemoveLogo === 'function' &&
     Boolean(value) &&
@@ -62,16 +74,16 @@ export function NetworkLogoField({ value, onChange, onRemoveLogo, disabled = fal
     !fileName;
 
   return (
-    <div className="file-upload-field">
-      <span className="file-upload-label">Logo da rede</span>
+    <div className={`file-upload-field${isHero ? ' logo-field-hero' : ''}`}>
+      {!isHero ? <span className="file-upload-label">Logo da rede</span> : null}
       <div className="logo-field">
         <div className="logo-field-preview">
           {showImage ? (
             <img
-              src={preview}
+              src={previewSrc}
               alt="Logo da rede"
               onError={() => {
-                if (preview && !preview.startsWith('blob:')) setRemoteLoadFailed(true);
+                if (previewSrc && !preview?.startsWith('blob:')) setRemoteLoadFailed(true);
               }}
             />
           ) : remoteLoadFailed && value ? (

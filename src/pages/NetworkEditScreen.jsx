@@ -14,6 +14,7 @@ import { CrudAlerts } from '../components/crud/CrudAlerts.jsx';
 import { CrudFormActions, CrudViewActions } from '../components/crud/CrudFormActions.jsx';
 import { CrudListShell } from '../components/crud/CrudListShell.jsx';
 import { NetworkLogoField } from '../components/NetworkLogoField.jsx';
+import { NetworkContactFields } from '../components/NetworkContactFields.jsx';
 import { NetworkSocialFields } from '../components/NetworkSocialFields.jsx';
 import { PageHeader } from '../components/PageHeader.jsx';
 import { confirmCrudDelete } from '../crud/crudUtils.js';
@@ -29,6 +30,7 @@ import { useFlashMessage } from '../components/flash/FlashMessageProvider.jsx';
 import { formatPercentPtBr, parseOptionalPercent } from '../utils/parsePercentInput.js';
 import { PayerMembershipFeesSection } from '../components/PayerMembershipFeesSection.jsx';
 import '../styles/network-partner-invites.css';
+import '../styles/partner-edit.css';
 
 function acafCatalogLabel(unit) {
   const meta = unit?.acafAssociate;
@@ -372,14 +374,13 @@ export function NetworkEditScreen({
   const [partnerEmailFeedback, setPartnerEmailFeedback] = useState(null);
   const [partnerContactName, setPartnerContactName] = useState(network.partnerContactName ?? '');
   const [partnerContactEmail, setPartnerContactEmail] = useState(network.partnerContactEmail ?? '');
-  const [partnerContactPhoneDisplay, setPartnerContactPhoneDisplay] = useState(
-    network.partnerContactPhone ? formatMobilePhoneDisplay(network.partnerContactPhone) : '',
-  );
+  const [partnerContactPhoneDisplay, setPartnerContactPhoneDisplay] = useState(() => {
+    const raw = network.partnerContactPhone || network.social?.whatsapp;
+    return raw ? formatMobilePhoneDisplay(raw) : '';
+  });
   const [platformDefaults, setPlatformDefaults] = useState({ connectFeePercent: 20, dailyFeePercent: 20 });
   const [connectOverrideInput, setConnectOverrideInput] = useState('');
   const [dailyOverrideInput, setDailyOverrideInput] = useState('');
-  const [cadastralExpanded, setCadastralExpanded] = useState(false);
-
   const unitCountLabel = useMemo(() => `${units.length} unidade(s)`, [units.length]);
   const hasPartnerAccess = Boolean(
     network.hasPartnerUser ?? (Number(network.partnerUserCount) > 0),
@@ -387,19 +388,6 @@ export function NetworkEditScreen({
   const inviteSentToday = Boolean(network.onboardingInviteEmailSentToday);
   const inviteActionsLocked =
     busy || onboardingLinkBusy || teamLinkBusy || onboardingEmailBusy || unitsLoading || units.length === 0;
-
-  const cadastralSummary = useMemo(() => {
-    const bits = [networkName.trim() || network.name];
-    const withAssociate = units.filter((u) => u.acafAssociate?.cnpj || u.acafAssociate?.legalName);
-    if (withAssociate.length === 1) {
-      const { legalName, cnpj } = withAssociate[0].acafAssociate ?? {};
-      if (legalName) bits.push(legalName);
-      if (cnpj) bits.push(formatCnpjFromDigits(cnpj));
-    } else if (withAssociate.length > 1) {
-      bits.push(`${withAssociate.length} unidades com cadastro fiscal`);
-    }
-    return bits.join(' · ');
-  }, [units, networkName, network.name]);
 
   const loadUnits = () => {
     setUnitsLoading(true);
@@ -415,9 +403,8 @@ export function NetworkEditScreen({
     setNetworkName(network.name);
     setPartnerContactName(network.partnerContactName ?? '');
     setPartnerContactEmail(network.partnerContactEmail ?? '');
-    setPartnerContactPhoneDisplay(
-      network.partnerContactPhone ? formatMobilePhoneDisplay(network.partnerContactPhone) : '',
-    );
+    const phoneRaw = network.partnerContactPhone || network.social?.whatsapp;
+    setPartnerContactPhoneDisplay(phoneRaw ? formatMobilePhoneDisplay(phoneRaw) : '');
     setSocial(networkSocialFromNetwork(network));
     setConnectOverrideInput(
       network.connectFeePercentOverride != null ? String(network.connectFeePercentOverride) : '',
@@ -467,16 +454,20 @@ export function NetworkEditScreen({
         setBusy(false);
         return;
       }
+      const phoneNormalized = partnerContactPhoneDisplay.trim()
+        ? normalizeMobilePhone(partnerContactPhoneDisplay)
+        : null;
       const patch = {
         name: networkName,
-        social,
+        social: {
+          ...social,
+          whatsapp: partnerContactPhoneDisplay.trim() || social.whatsapp?.trim() || '',
+        },
         connectFeePercentOverride: connectParsed,
         dailyFeePercentOverride: dailyParsed,
         partnerContactName: partnerContactName.trim() ? partnerContactName.trim() : null,
         partnerContactEmail: partnerContactEmail.trim() ? partnerContactEmail.trim() : null,
-        partnerContactPhone: partnerContactPhoneDisplay.trim()
-          ? normalizeMobilePhone(partnerContactPhoneDisplay)
-          : null,
+        partnerContactPhone: phoneNormalized,
       };
       if (logoRemovePending && !logoFile) {
         patch.logoUrl = null;
@@ -637,7 +628,7 @@ export function NetworkEditScreen({
       <PageHeader
         breadcrumbs={[{ label: 'Parceiros', onClick: onBack }, { label: networkName }]}
         title={readOnly ? networkName : 'Editar rede'}
-        subtitle={unitCountLabel}
+        subtitle={`${unitCountLabel}${readOnly ? ' · somente leitura' : ''}`}
       />
 
       <CrudAlerts error={error} message={message} />
@@ -645,118 +636,62 @@ export function NetworkEditScreen({
       <section className="panel">
         <div className="panel-header">
           <h2>Dados da rede</h2>
+          <div className="panel-header-actions">
+            <span className={`badge ${hasPartnerAccess ? 'badge-success' : 'badge-muted'}`}>
+              Portal parceiro {hasPartnerAccess ? 'ativo' : 'pendente'}
+            </span>
+          </div>
         </div>
         <div className="panel-body">
-          <form className="form-grid" onSubmit={saveNetwork}>
-            <section
-              className={`form-section field-span-full address-fields-collapsible ${
-                cadastralExpanded ? 'is-expanded' : 'is-collapsed'
-              }`}
-            >
-              <button
-                type="button"
-                className="collapsible-header"
-                onClick={() => setCadastralExpanded((open) => !open)}
-                aria-expanded={cadastralExpanded}
-              >
-                <span className="collapsible-header-main">
-                  <strong>Dados cadastrais</strong>
-                  {!cadastralExpanded ? (
-                    <span className="collapsible-summary">{cadastralSummary}</span>
-                  ) : null}
-                </span>
-                <span className="collapsible-chevron" aria-hidden>
-                  {cadastralExpanded ? '▾' : '▸'}
-                </span>
-              </button>
-              {cadastralExpanded ? (
-                <>
-                  <section className="form-section field-span-full">
-                    <h3 className="form-section-title">Identidade</h3>
-                    <div className="form-grid-inner">
-                      <div className="field-span-full">
-                        <NetworkLogoField
-                          value={logoUrl}
-                          onChange={(file) => {
-                            setLogoFile(file);
-                            if (file) setLogoRemovePending(false);
-                          }}
-                          onRemoveLogo={
-                            readOnly
-                              ? undefined
-                              : () => {
-                                  setLogoRemovePending(true);
-                                  setLogoUrl(null);
-                                  setLogoFile(null);
-                                }
-                          }
-                          disabled={busy || readOnly}
-                        />
-                      </div>
-                      <label>
-                        <span>Nome comercial</span>
-                        <input
-                          className="input"
-                          value={networkName}
-                          onChange={(e) => setNetworkName(e.target.value)}
-                          placeholder="Ex.: Academia H2O"
-                          required
-                          disabled={readOnly}
-                        />
-                      </label>
-                      <label>
-                        <span>Responsável comercial</span>
-                        <input
-                          className="input"
-                          value={network.commercialOwnerName ?? '—'}
-                          readOnly
-                          disabled
-                        />
-                      </label>
-                      <label className="field-span-full">
-                        <span>Contato principal — nome</span>
-                        <input
-                          className="input"
-                          type="text"
-                          autoComplete="name"
-                          placeholder="Responsável pelo portal (onboarding)"
-                          value={partnerContactName}
-                          onChange={(e) => setPartnerContactName(e.target.value)}
-                          disabled={readOnly || busy}
-                        />
-                      </label>
-                      <label className="field-span-full">
-                        <span>E-mail do contato (convite onboarding)</span>
-                        <input
-                          className="input"
-                          type="email"
-                          autoComplete="email"
-                          placeholder="Tem prioridade sobre o e-mail da planilha ACAF"
-                          value={partnerContactEmail}
-                          onChange={(e) => setPartnerContactEmail(e.target.value)}
-                          disabled={readOnly || busy}
-                        />
-                      </label>
-                      <label className="field-span-full">
-                        <span>Celular do contato (SMS no onboarding)</span>
-                        <input
-                          className="input"
-                          type="tel"
-                          inputMode="numeric"
-                          autoComplete="tel"
-                          placeholder="(00) 00000-0000 — só o cadastrado aqui recebe código por SMS"
-                          value={partnerContactPhoneDisplay}
-                          onChange={(e) => setPartnerContactPhoneDisplay(formatMobilePhoneInput(e.target.value))}
-                          disabled={readOnly || busy}
-                        />
-                      </label>
-                    </div>
-                  </section>
-
-                  <NetworkSocialFields value={social} onChange={setSocial} disabled={busy || readOnly} />
-                </>
-              ) : null}
+          <form className="form-grid partner-network-form-standard" onSubmit={saveNetwork}>
+            <section className="form-section field-span-full">
+              <h3 className="form-section-title">Identidade</h3>
+              <div className="partner-create-identity">
+                <NetworkLogoField
+                  value={logoUrl}
+                  onChange={(file) => {
+                    setLogoFile(file);
+                    if (file) setLogoRemovePending(false);
+                  }}
+                  onRemoveLogo={
+                    readOnly
+                      ? undefined
+                      : () => {
+                          setLogoRemovePending(true);
+                          setLogoUrl(null);
+                          setLogoFile(null);
+                        }
+                  }
+                  disabled={busy || readOnly}
+                />
+                <div className="partner-create-identity-fields">
+                  <label>
+                    <span>Nome comercial</span>
+                    <input
+                      className="input"
+                      value={networkName}
+                      onChange={(e) => setNetworkName(e.target.value)}
+                      placeholder="Ex.: Academia H2O"
+                      required
+                      disabled={readOnly}
+                    />
+                  </label>
+                </div>
+              </div>
             </section>
+
+            <NetworkContactFields
+              name={partnerContactName}
+              email={partnerContactEmail}
+              phoneDisplay={partnerContactPhoneDisplay}
+              onNameChange={setPartnerContactName}
+              onEmailChange={setPartnerContactEmail}
+              onPhoneChange={setPartnerContactPhoneDisplay}
+              commercialOwnerName={network.commercialOwnerName ?? null}
+              disabled={readOnly || busy}
+            />
+
+            <NetworkSocialFields value={social} onChange={setSocial} disabled={busy || readOnly} />
 
             <section className="form-section field-span-full network-platform-fees">
               <h3 className="form-section-title">Taxa da plataforma (rede)</h3>
@@ -967,8 +902,6 @@ export function NetworkEditScreen({
         </div>
       </section>
 
-      <PayerMembershipFeesSection payerKind="partner" payerId={network.id} />
-
       <NetworkUnitsPanel
         networkId={network.id}
         units={units}
@@ -981,6 +914,8 @@ export function NetworkEditScreen({
         onUnitsDetached={handleUnitsDetached}
         onSourceNetworkRemoved={onDeleted}
       />
+
+      <PayerMembershipFeesSection payerKind="partner" payerId={network.id} />
     </div>
   );
 }

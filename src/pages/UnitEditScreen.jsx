@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { deleteUnit, fetchAssociations, getPlatformFeeDefaults, getUnits, updateUnit } from '../api/admin.js';
 import { CrudFormActions } from '../components/crud/CrudFormActions.jsx';
 import { confirmCrudDelete } from '../crud/crudUtils.js';
@@ -8,6 +8,7 @@ import { UnitAddressFields } from '../components/UnitAddressFields.jsx';
 import { UnitCheckInsField } from '../components/UnitCheckInsField.jsx';
 import { UnitPrimaryMembersField } from '../components/UnitPrimaryMembersField.jsx';
 import { UnitPartnerUsersField } from '../components/UnitPartnerUsersField.jsx';
+import { NetworkContactSummary } from '../components/NetworkContactSummary.jsx';
 import { UnitPhotosField } from '../components/UnitPhotosField.jsx';
 import { UnitWeeklyHoursFields } from '../components/UnitWeeklyHoursFields.jsx';
 import { formatUnitLocation, unitToAddressForm } from '../utils/address.js';
@@ -43,19 +44,7 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
   const [platformDefaults, setPlatformDefaults] = useState({ connectFeePercent: 20, dailyFeePercent: 20 });
   const [connectOverrideInput, setConnectOverrideInput] = useState('');
   const [dailyOverrideInput, setDailyOverrideInput] = useState('');
-  const [cadastralExpanded, setCadastralExpanded] = useState(false);
   const [associationOptions, setAssociationOptions] = useState([]);
-
-  const acafCadastralSummary = useMemo(() => {
-    if (!form?.acafAssociate) return '';
-    const bits = [];
-    if (form.acafAssociate.legalName) bits.push(form.acafAssociate.legalName);
-    const cnpjDigits =
-      form.acafAssociate.cnpj?.replace(/\D/g, '') || unit?.acafAssociate?.cnpj || '';
-    if (cnpjDigits) bits.push(formatCnpjFromDigits(cnpjDigits));
-    if (bits.length) return bits.join(' · ');
-    return form.acafAssociate.cadastralMode === 'spreadsheet' ? 'Importação movly.' : 'Cadastro fiscal';
-  }, [form?.acafAssociate, unit?.acafAssociate?.cnpj]);
 
   useEffect(() => {
     getPlatformFeeDefaults()
@@ -194,8 +183,10 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
 
   if (!unit && !error) {
     return (
-      <div className="panel">
-        <div className="panel-body">Carregando unidade…</div>
+      <div className="page-stack">
+        <section className="panel">
+          <div className="panel-body">Carregando unidade…</div>
+        </section>
       </div>
     );
   }
@@ -211,24 +202,8 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
     );
   }
 
-  return (
-    <div className="page-stack">
-      <PageHeader
-        breadcrumbs={[
-          { label: 'Parceiros', onClick: onBack.toList },
-          { label: network.name, onClick: onBack.toNetwork },
-          { label: form.unitName },
-        ]}
-        title="Editar unidade"
-        subtitle={formatUnitLocation(form)}
-        actions={
-          <button type="button" className="btn-ghost" onClick={onBack.toNetwork}>
-            Voltar para rede
-          </button>
-        }
-      />
-
-      <section className="panel">
+  const unitPanel = (
+    <section className="panel">
         <div className="unit-edit-tabs" role="tablist" aria-label="Seções da unidade">
           {TABS.map((tab) => (
             <button
@@ -257,30 +232,16 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
                       required
                     />
                   </label>
+
+                  <NetworkContactSummary network={network} />
+
                   {form.acafAssociate ? (
-                    <div
-                      className={`field-span-2 acaf-associate-readonly address-fields-collapsible ${
-                        cadastralExpanded ? 'is-expanded' : 'is-collapsed'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        className="collapsible-header"
-                        onClick={() => setCadastralExpanded((open) => !open)}
-                        aria-expanded={cadastralExpanded}
-                      >
-                        <span className="collapsible-header-main">
-                          <strong>Dados cadastrais</strong>
-                          {!cadastralExpanded ? (
-                            <span className="collapsible-summary">{acafCadastralSummary}</span>
-                          ) : null}
-                        </span>
-                        <span className="collapsible-chevron" aria-hidden>
-                          {cadastralExpanded ? '▾' : '▸'}
-                        </span>
-                      </button>
-                      {cadastralExpanded ? (
-                        <>
+                    <section className="form-section field-span-full acaf-fiscal-panel">
+                      <h3 className="form-section-title">Cadastro fiscal desta unidade</h3>
+                      <p className="muted unit-tab-help">
+                        CNPJ e razão social por unidade. E-mail e celular do dia a dia são os da rede (resumo
+                        acima).
+                      </p>
                       <h3 className="section-subtitle">
                         {form.acafAssociate.cadastralMode === 'spreadsheet'
                           ? 'Dados da importação movly.'
@@ -296,8 +257,8 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
                           </>
                         ) : (
                           <>
-                            Preencha ou corrija os dados fiscais e de contato desta unidade. O CNPJ pode ser
-                            informado manualmente quando a unidade não veio de planilha.
+                            Preencha ou corrija os dados fiscais desta unidade. O CNPJ pode ser informado
+                            manualmente quando a unidade não veio de planilha.
                           </>
                         )}
                       </p>
@@ -403,44 +364,29 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
                             disabled={busy}
                           />
                         </label>
-                        <label>
-                          <span>
-                            {form.acafAssociate.cadastralMode === 'spreadsheet'
-                              ? 'E-mail (planilha)'
-                              : 'E-mail de contato'}
-                          </span>
-                          <input
-                            type="email"
-                            value={form.acafAssociate.contactEmail}
-                            onChange={(e) =>
-                              setForm({
-                                ...form,
-                                acafAssociate: { ...form.acafAssociate, contactEmail: e.target.value },
-                              })
-                            }
-                            disabled={busy}
-                          />
-                        </label>
-                        <label>
-                          <span>
-                            {form.acafAssociate.cadastralMode === 'spreadsheet'
-                              ? 'Telefone (planilha)'
-                              : 'Telefone de contato'}
-                          </span>
-                          <input
-                            inputMode="numeric"
-                            autoComplete="tel"
-                            placeholder="(00) 00000-0000"
-                            value={form.acafAssociate.contactPhone}
-                            onChange={(e) =>
-                              setForm({
-                                ...form,
-                                acafAssociate: { ...form.acafAssociate, contactPhone: e.target.value },
-                              })
-                            }
-                            disabled={busy}
-                          />
-                        </label>
+                        {form.acafAssociate.contactEmail ? (
+                          <label>
+                            <span>E-mail fiscal (planilha / cadastro interno)</span>
+                            <input
+                              type="email"
+                              value={form.acafAssociate.contactEmail}
+                              readOnly
+                              disabled
+                              className="input-disabled"
+                            />
+                          </label>
+                        ) : null}
+                        {form.acafAssociate.contactPhone ? (
+                          <label>
+                            <span>Telefone fiscal (planilha / cadastro interno)</span>
+                            <input
+                              value={form.acafAssociate.contactPhone}
+                              readOnly
+                              disabled
+                              className="input-disabled"
+                            />
+                          </label>
+                        ) : null}
                         <label className="field-span-2">
                           <span>Complemento (cadastro fiscal)</span>
                           <input
@@ -499,9 +445,7 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
                           </p>
                         ) : null}
                       </div>
-                        </>
-                      ) : null}
-                    </div>
+                    </section>
                   ) : null}
                   <label className="field-span-2">
                     <span>Descrição</span>
@@ -674,20 +618,26 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
             </div>
           ) : null}
         </div>
-      </section>
+    </section>
+  );
 
-      <section className="panel panel-muted">
-        <div className="panel-header">
-          <h2>Operação</h2>
-        </div>
-        <div className="panel-body">
-          <p className="muted">
-            Para cancelar check-ins de teste, use a aba <strong>Check-ins</strong> acima.
-            O check-in automático por GPS é exclusivo do portal parceiro (recepção).
-          </p>
-        </div>
-      </section>
-
+  return (
+    <div className="page-stack">
+      <PageHeader
+        breadcrumbs={[
+          { label: 'Parceiros', onClick: onBack.toList },
+          { label: network.name, onClick: onBack.toNetwork },
+          { label: form.unitName },
+        ]}
+        title={form.unitName}
+        subtitle={`${network.name} · ${formatUnitLocation(form)}`}
+        actions={
+          <button type="button" className="btn-ghost" onClick={onBack.toNetwork}>
+            Voltar para rede
+          </button>
+        }
+      />
+      {unitPanel}
       <SuccessFlashEffect message={message} />
       {error ? <p className="error-text">{error}</p> : null}
     </div>

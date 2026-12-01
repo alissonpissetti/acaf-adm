@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Mail, Link2 } from 'lucide-react';
 import {
   createCompanyManagerOnboardingInvite,
@@ -21,6 +21,8 @@ export function CompanyManagerOnboardingPanel({
   managerCount,
   inviteMeta,
   disabled = false,
+  autoEnsureLink = false,
+  variant = 'default',
   onChanged,
 }) {
   const [inviteUrl, setInviteUrl] = useState(inviteMeta?.inviteUrl ?? '');
@@ -29,6 +31,7 @@ export function CompanyManagerOnboardingPanel({
   const [busyEmail, setBusyEmail] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const autoEnsureStarted = useRef(false);
 
   useEffect(() => {
     if (inviteMeta?.inviteUrl && !inviteMeta.used && !inviteMeta.expired) {
@@ -36,6 +39,55 @@ export function CompanyManagerOnboardingPanel({
       setExpiresAt(inviteMeta.expiresAt ?? '');
     }
   }, [inviteMeta]);
+
+  useEffect(() => {
+    autoEnsureStarted.current = false;
+  }, [companyId]);
+
+  const ensureInviteLink = useCallback(
+    async ({ silent = false } = {}) => {
+      setBusyLink(true);
+      setError('');
+      if (!silent) setMessage('');
+      try {
+        const res = await createCompanyManagerOnboardingInvite(companyId);
+        setInviteUrl(res.inviteUrl ?? '');
+        setExpiresAt(res.expiresAt ?? '');
+        if (!silent) {
+          setMessage(
+            res.reused
+              ? 'Link de onboarding já existente — exibido abaixo.'
+              : 'Link gerado (válido 14 dias). Envie ao gestor de RH.',
+          );
+        }
+        onChanged?.();
+        return res.inviteUrl ?? '';
+      } catch (err) {
+        if (!silent) setError(err.message);
+        return '';
+      } finally {
+        setBusyLink(false);
+      }
+    },
+    [companyId, onChanged],
+  );
+
+  useEffect(() => {
+    if (!autoEnsureLink || managerCount > 0 || disabled || autoEnsureStarted.current) return;
+    const hasValid =
+      Boolean(inviteUrl) ||
+      Boolean(inviteMeta?.inviteUrl && !inviteMeta.used && !inviteMeta.expired);
+    if (hasValid) return;
+    autoEnsureStarted.current = true;
+    void ensureInviteLink({ silent: true });
+  }, [
+    autoEnsureLink,
+    managerCount,
+    disabled,
+    inviteUrl,
+    inviteMeta,
+    ensureInviteLink,
+  ]);
 
   if (managerCount > 0) {
     return (
@@ -59,24 +111,7 @@ export function CompanyManagerOnboardingPanel({
   };
 
   const generateLink = async () => {
-    setBusyLink(true);
-    setError('');
-    setMessage('');
-    try {
-      const res = await createCompanyManagerOnboardingInvite(companyId);
-      setInviteUrl(res.inviteUrl ?? '');
-      setExpiresAt(res.expiresAt ?? '');
-      setMessage(
-        res.reused
-          ? 'Link de onboarding já existente — exibido abaixo.'
-          : 'Link gerado (válido 14 dias). Envie ao gestor de RH.',
-      );
-      onChanged?.();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusyLink(false);
-    }
+    await ensureInviteLink({ silent: false });
   };
 
   const sendEmail = async () => {
@@ -101,13 +136,17 @@ export function CompanyManagerOnboardingPanel({
   const inviteUsed = inviteMeta?.used;
   const inviteExpired = inviteMeta?.expired;
 
+  const panelClass =
+    variant === 'hero' ? 'company-onboarding-panel company-onboarding-panel--hero' : 'company-onboarding-panel';
+
   return (
-    <section className="company-onboarding-panel">
+    <section className={panelClass}>
       <header className="company-onboarding-panel-head">
-        <h3>Primeiro acesso do gestor (RH)</h3>
+        <h3>Onboarding corporativo — primeiro gestor (RH)</h3>
         <p className="muted">
-          Gere o link em <strong>empresa.sejamovly.com/onboarding/…</strong> para o responsável criar
-          login e senha. O cadastro mínimo da empresa já está feito pela equipe Movly.
+          Copie o link abaixo e envie à empresa se o gestor ainda não concluiu o cadastro em{' '}
+          <strong>empresa.sejamovly.com/onboarding/…</strong>. A ficha mínima da empresa já foi criada
+          pelo time Movly.
         </p>
       </header>
 
@@ -123,35 +162,52 @@ export function CompanyManagerOnboardingPanel({
       ) : null}
 
       <div className="company-onboarding-actions">
-        <button type="button" className="btn-primary" disabled={disabled || busyLink} onClick={generateLink}>
-          {busyLink ? 'Gerando…' : inviteUrl ? 'Atualizar link' : 'Gerar link de onboarding'}
+        <button
+          type="button"
+          className="btn-primary company-onboarding-action-btn"
+          disabled={disabled || busyLink}
+          onClick={generateLink}
+        >
+          {busyLink
+            ? 'Gerando link…'
+            : inviteUrl
+              ? inviteExpired
+                ? 'Renovar link (14 dias)'
+                : 'Atualizar link'
+              : 'Gerar link de onboarding'}
         </button>
         <button
           type="button"
-          className="btn-ghost"
+          className="btn-ghost company-onboarding-action-btn company-onboarding-action-btn--with-icon"
           disabled={disabled || busyEmail || !companyEmail}
           title={companyEmail ? undefined : 'Informe o e-mail da empresa no cadastro'}
           onClick={sendEmail}
         >
           <Mail size={16} aria-hidden="true" />
-          {busyEmail ? 'Enviando…' : 'Enviar por e-mail'}
+          {busyEmail ? 'Enviando convite…' : 'Enviar convite por e-mail'}
         </button>
       </div>
 
       {inviteUrl ? (
-        <label className="company-onboarding-link-field">
-          <span className="sr-only">Link de onboarding</span>
+        <div className="company-onboarding-link-field">
+          <span className="company-onboarding-link-label">Link para o gestor da empresa</span>
           <div className="company-onboarding-link-row">
-            <Link2 size={16} aria-hidden="true" />
-            <input type="text" readOnly value={inviteUrl} className="company-onboarding-link-input" />
-            <button type="button" className="btn-ghost btn-sm" onClick={copyLink}>
-              Copiar
+            <Link2 size={16} className="company-onboarding-link-row-icon" aria-hidden="true" />
+            <input
+              type="text"
+              readOnly
+              value={inviteUrl}
+              className="company-onboarding-link-input"
+              aria-label="Link de onboarding corporativo"
+            />
+            <button type="button" className="btn-ghost btn-sm company-onboarding-copy-btn" onClick={copyLink}>
+              Copiar link
             </button>
           </div>
           {expiresAt ? (
-            <small className="muted">Válido até {formatExpiry(expiresAt)}</small>
+            <small className="company-onboarding-link-expiry muted">Válido até {formatExpiry(expiresAt)}</small>
           ) : null}
-        </label>
+        </div>
       ) : null}
     </section>
   );
