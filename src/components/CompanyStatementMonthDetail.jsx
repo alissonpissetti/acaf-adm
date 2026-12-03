@@ -8,6 +8,15 @@ const INVOICE_STATUS_LABEL = {
   open: 'Em aberto',
 };
 
+function invoiceStatusLabel(invoice) {
+  if (!invoice) return '—';
+  if (invoice.status === 'paid') {
+    const zero = Number(invoice.totalAmount) <= 0 || Number(invoice.activeEmployees) <= 0;
+    return zero ? 'Sem custos' : INVOICE_STATUS_LABEL.paid;
+  }
+  return INVOICE_STATUS_LABEL[invoice.status] ?? invoice.status;
+}
+
 function formatMonthKey(monthKey) {
   const [year, month] = String(monthKey ?? '').split('-');
   if (!year || !month) return monthKey ?? '—';
@@ -96,7 +105,7 @@ export function CompanyStatementMonthDetail({ companyId, detail, onRefresh }) {
       <div className="company-monthly-statements-detail-header">
         <h3>{formatMonthKey(detail.monthKey)}</h3>
         <span className={invoiceStatusClass(invoice.status)}>
-          {INVOICE_STATUS_LABEL[invoice.status] ?? invoice.status}
+          {invoiceStatusLabel(invoice)}
         </span>
       </div>
 

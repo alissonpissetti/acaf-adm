@@ -21,6 +21,7 @@ export function acafAssociateFormFromUnit(unit) {
     contactPhone: a?.contactPhone ?? '',
     complement: a?.complement ?? '',
     listed: a ? a.listed !== false : true,
+    externalSyncLocked: a?.externalSyncLocked === true,
   };
 }
 
@@ -50,6 +51,7 @@ export function payloadFromAcafForm(acaf) {
     contactPhone: normalizePhoneDigits(acaf.contactPhone) || undefined,
     complement: acaf.complement.trim() || undefined,
     listed: Boolean(acaf.listed),
+    externalSyncLocked: acaf.externalSyncLocked === true,
   };
   if (acaf.cadastralMode !== 'spreadsheet') {
     const digits = String(acaf.cnpj ?? '').replace(/\D/g, '');

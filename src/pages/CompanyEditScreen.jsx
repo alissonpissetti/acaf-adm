@@ -20,7 +20,13 @@ import { CompanyManagersField } from '../components/CompanyManagersField.jsx';
 import { PayerMembershipFeesSection } from '../components/PayerMembershipFeesSection.jsx';
 import { CompanyUsageSection } from '../components/companies/CompanyUsageSection.jsx';
 import { CompanyManagerOnboardingPanel } from '../components/companies/CompanyManagerOnboardingPanel.jsx';
-import { getCompany, updateCompanyStatus, deleteCompany, removeCompanyEmployee } from '../api/admin.js';
+import {
+  getCompany,
+  updateCompanyStatus,
+  deleteCompany,
+  removeCompanyEmployee,
+  patchCompanyBenefitBounds,
+} from '../api/admin.js';
 import { appConfirm } from '../components/confirm/appConfirm.js';
 import {
   companyDisplayName,
@@ -253,6 +259,8 @@ export function CompanyEditScreen({
   const [employeePage, setEmployeePage] = useState(1);
   const [openEmployeeMenuId, setOpenEmployeeMenuId] = useState(null);
   const [enrollmentCopied, setEnrollmentCopied] = useState(false);
+  const [benefitMin, setBenefitMin] = useState('');
+  const [benefitMax, setBenefitMax] = useState('');
   const [searchParams, setSearchParams] = useSearchParams();
   const tabFromUrl = searchParams.get('tab');
   const activeTab = COMPANY_TAB_IDS.has(tabFromUrl) ? tabFromUrl : 'cadastral';
@@ -266,8 +274,32 @@ export function CompanyEditScreen({
 
   const load = () => {
     getCompany(companyId)
-      .then(setCompany)
+      .then((row) => {
+        setCompany(row);
+        setBenefitMin(row.benefitSubsidyMin != null ? String(row.benefitSubsidyMin) : '');
+        setBenefitMax(row.benefitSubsidyMax != null ? String(row.benefitSubsidyMax) : '');
+      })
       .catch((err) => setError(err.message));
+  };
+
+  const saveBenefitBounds = async () => {
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const body = {
+        benefitSubsidyMin: benefitMin.trim() === '' ? null : Number(benefitMin.replace(',', '.')),
+        benefitSubsidyMax: benefitMax.trim() === '' ? null : Number(benefitMax.replace(',', '.')),
+      };
+      const updated = await patchCompanyBenefitBounds(companyId, body);
+      setCompany((prev) => ({ ...prev, ...updated }));
+      setMessage('Faixa de repasse corporativo atualizada.');
+      onUpdated?.();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
   };
 
   useEffect(() => {
@@ -533,6 +565,53 @@ export function CompanyEditScreen({
                 {enrollmentCopied ? 'Copiado' : 'Copiar'}
               </button>
             </div>
+          </div>
+        ) : null}
+
+        {company.status === 'active' ? (
+          <div className="company-detail-enrollment">
+            <div className="company-detail-enrollment-copy">
+              <span className="company-detail-enrollment-label">Faixa de repasse (por colaborador/mês)</span>
+              <p className="company-detail-enrollment-hint">
+                O gestor da empresa só pode agendar valores entre o mínimo e o máximo abaixo. Deixe em branco
+                para usar os limites padrão da plataforma.
+              </p>
+            </div>
+            {!readOnly ? (
+              <div className="form-grid form-grid-2" style={{ marginTop: '0.75rem' }}>
+                <label>
+                  Mínimo (R$)
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={benefitMin}
+                    onChange={(e) => setBenefitMin(e.target.value)}
+                    disabled={busy}
+                  />
+                </label>
+                <label>
+                  Máximo (R$)
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={benefitMax}
+                    onChange={(e) => setBenefitMax(e.target.value)}
+                    disabled={busy}
+                  />
+                </label>
+              </div>
+            ) : null}
+            {!readOnly ? (
+              <button
+                type="button"
+                className="btn-primary btn-sm"
+                style={{ marginTop: '0.75rem' }}
+                disabled={busy}
+                onClick={() => void saveBenefitBounds()}
+              >
+                Salvar faixa
+              </button>
+            ) : null}
           </div>
         ) : null}
 

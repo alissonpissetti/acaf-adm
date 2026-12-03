@@ -4533,10 +4533,9 @@ input.input-disabled:disabled {
 }
 
 .company-detail-hero-inner {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  display: grid;
   gap: 1rem;
+  align-items: start;
   padding: 1.25rem 1.25rem 1rem;
 }
 
@@ -4545,7 +4544,34 @@ input.input-disabled:disabled {
   align-items: flex-start;
   gap: 1rem;
   min-width: 0;
-  flex: 1 1 20rem;
+  flex: 0 0 auto;
+}
+
+@media (min-width: 769px) {
+  .company-detail-hero-inner {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    column-gap: 1.25rem;
+    row-gap: 1rem;
+  }
+
+  .company-detail-identity {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .company-detail-facts {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+  }
+
+  .company-detail-stats.company-detail-stats--hero {
+    grid-column: 1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
 }
 
 .company-detail-avatar {
@@ -6016,6 +6042,14 @@ input.input-disabled:disabled {
 .company-detail-page .company-detail-hero-inner {
   gap: 1rem;
   padding: 0.875rem 1rem 0.75rem;
+}
+
+.company-detail-page--view .page-header {
+  margin-bottom: 0;
+}
+
+.company-detail-page--view .company-detail-hero-inner {
+  padding-top: 1rem;
 }
 
 .company-detail-page .company-detail-identity {

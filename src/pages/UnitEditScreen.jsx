@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { deleteUnit, fetchAssociations, getPlatformFeeDefaults, getUnits, updateUnit } from '../api/admin.js';
+import {
+  deleteUnit,
+  fetchAssociations,
+  getPlatformFeeDefaults,
+  getUnits,
+  syncAssociationMembers,
+  updateUnit,
+} from '../api/admin.js';
 import { CrudFormActions } from '../components/crud/CrudFormActions.jsx';
 import { confirmCrudDelete } from '../crud/crudUtils.js';
 import { PageHeader } from '../components/PageHeader.jsx';
@@ -45,6 +52,7 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
   const [connectOverrideInput, setConnectOverrideInput] = useState('');
   const [dailyOverrideInput, setDailyOverrideInput] = useState('');
   const [associationOptions, setAssociationOptions] = useState([]);
+  const [consultBusy, setConsultBusy] = useState(false);
 
   useEffect(() => {
     getPlatformFeeDefaults()
@@ -100,6 +108,37 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
       ...current,
       ...(typeof patch === 'function' ? patch(current) : patch),
     }));
+  };
+
+  const consultAcafPreview = async () => {
+    const associationId = form?.acafAssociate?.associationId?.trim();
+    const cnpjDigits = String(form?.acafAssociate?.cnpj ?? '').replace(/\D/g, '');
+    if (!associationId || cnpjDigits.length !== 14) {
+      setError('Vincule a unidade a uma associação e informe o CNPJ para consultar a API.');
+      return;
+    }
+    setConsultBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const result = await syncAssociationMembers(associationId, {
+        dryRun: true,
+        cnpjs: [cnpjDigits],
+      });
+      const row = result.rows?.[0];
+      if (!row) {
+        setMessage('Nenhum resultado para este CNPJ.');
+        return;
+      }
+      setMessage(
+        `Prévia ACAF: ação «${row.action}»${row.protected ? ' (unidade protegida — só status)' : ''}` +
+          (row.changes?.length ? ` — ${row.changes.length} campo(s) na API.` : '.'),
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setConsultBusy(false);
+    }
   };
 
   const saveUnit = async (ev) => {
@@ -400,6 +439,35 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
                             disabled={busy}
                           />
                         </label>
+                        <label className="checkbox-inline field-span-2">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(form.acafAssociate.externalSyncLocked)}
+                            onChange={(e) =>
+                              setForm({
+                                ...form,
+                                acafAssociate: {
+                                  ...form.acafAssociate,
+                                  externalSyncLocked: e.target.checked,
+                                },
+                              })
+                            }
+                            disabled={busy}
+                          />
+                          Bloquear sincronização via API da associação (automática e em lote)
+                        </label>
+                        {form.acafAssociate.associationId ? (
+                          <div className="field-span-2 form-actions">
+                            <button
+                              type="button"
+                              className="btn-secondary btn-sm"
+                              disabled={busy || consultBusy}
+                              onClick={() => void consultAcafPreview()}
+                            >
+                              Consultar na API da associação (prévia)
+                            </button>
+                          </div>
+                        ) : null}
                         <div className="field-span-2">
                           <span className="field-label-block">Catálogo do app</span>
                           <p className="muted unit-tab-help">

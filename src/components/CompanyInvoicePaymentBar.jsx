@@ -7,6 +7,16 @@ const INVOICE_STATUS_LABEL = {
   open: 'Em aberto',
 };
 
+function invoiceStatusText(invoice) {
+  if (!invoice) return '—';
+  if (invoice.status === 'paid') {
+    const zero =
+      Number(invoice.totalAmount) <= 0 || Number(invoice.activeEmployees) <= 0;
+    return zero ? 'Sem custos' : INVOICE_STATUS_LABEL.paid;
+  }
+  return INVOICE_STATUS_LABEL[invoice.status] ?? invoice.status;
+}
+
 function invoiceStatusClass(status) {
   return status === 'paid' ? 'badge badge-success' : 'badge badge-muted';
 }
@@ -17,6 +27,8 @@ export function CompanyInvoicePaymentBar({ companyId, monthKey, invoice, onRefre
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
+  const isZeroCost =
+    Number(invoice?.totalAmount) <= 0 || Number(invoice?.activeEmployees) <= 0;
   const isPaid = invoice?.status === 'paid';
 
   const generateLink = async (copy = true) => {
@@ -46,7 +58,11 @@ export function CompanyInvoicePaymentBar({ companyId, monthKey, invoice, onRefre
     >
       <div className="company-invoice-checkout-bar-copy">
         <h4 className="company-invoice-checkout-bar-title">Pagamento</h4>
-        {!isPaid ? (
+        {isZeroCost && isPaid ? (
+          <p className="muted company-invoice-checkout-bar-lead">
+            Mês sem colaboradores faturáveis — registro quitado automaticamente.
+          </p>
+        ) : !isPaid ? (
           <p className="muted company-invoice-checkout-bar-lead">
             Link público no portal corporativo (cartão, PIX ou boleto).
           </p>
@@ -58,10 +74,10 @@ export function CompanyInvoicePaymentBar({ companyId, monthKey, invoice, onRefre
         <span>Total</span>
         <strong>{formatMoney(invoice?.totalAmount)}</strong>
         <span className={invoiceStatusClass(invoice?.status)}>
-          {INVOICE_STATUS_LABEL[invoice?.status] ?? invoice?.status}
+          {invoiceStatusText(invoice)}
         </span>
       </div>
-      {!isPaid ? (
+      {!isPaid && !isZeroCost ? (
         <div className="company-invoice-checkout-bar-actions">
           <button
             type="button"

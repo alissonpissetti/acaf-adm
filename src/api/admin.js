@@ -117,7 +117,32 @@ export function fetchAssociationUsers(associationId) {
   return fetchApi(`/api/admin/associations/${encodeURIComponent(associationId)}/users`);
 }
 
+export function testAssociationMemberConsult(associationId, cnpj) {
+  return fetchApi(`/api/admin/associations/${encodeURIComponent(associationId)}/member-consult/test`, {
+    method: 'POST',
+    body: JSON.stringify({ cnpj }),
+  });
+}
+
+export function syncAssociationMembers(associationId, body = {}) {
+  return fetchApi(`/api/admin/associations/${encodeURIComponent(associationId)}/member-consult/sync`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export function fetchAssociationPortalAccessLogs(associationId, { limit = 50, offset = 0 } = {}) {
+  const params = new URLSearchParams();
+  if (limit) params.set('limit', String(limit));
+  if (offset) params.set('offset', String(offset));
+  const q = params.toString();
+  return fetchApi(
+    `/api/admin/associations/${encodeURIComponent(associationId)}/portal-access-logs${q ? `?${q}` : ''}`,
+  );
+}
+
 export const PARTNER_LEGAL_SLUG_ONBOARDING = 'partner_onboarding';
+export const CORPORATE_LEGAL_SLUG_ONBOARDING = 'corporate_onboarding';
 export const DOCUMENTS_VIEW_PERMISSION = 'operacao.termos-parceiro';
 export const DOCUMENTS_MANAGE_PERMISSION = 'operacao.termos-parceiro.manage';
 export const DOCUMENTS_ADMIN_ROUTE = '/m/operacao/documentos';
@@ -127,6 +152,13 @@ export const BUILTIN_LEGAL_DOCUMENT_TYPES = [
     slug: PARTNER_LEGAL_SLUG_ONBOARDING,
     label: 'Termos de parceiro',
     description: 'Minuta de parceria comercial aceita no onboarding do portal parceiro.',
+    builtIn: true,
+    usedInOnboarding: true,
+  },
+  {
+    slug: CORPORATE_LEGAL_SLUG_ONBOARDING,
+    label: 'Contrato corporativo (B2B)',
+    description: 'Contrato de benefício corporativo aceito no onboarding do portal Movly Empresas.',
     builtIn: true,
     usedInOnboarding: true,
   },
@@ -157,6 +189,25 @@ export const DOCUMENT_TEMPLATE_VARIABLES = [
   { key: 'signedName', hint: 'Preenchido na assinatura' },
   { key: 'signedDocument', hint: 'CPF na assinatura' },
   { key: 'signedAt', hint: 'Data da assinatura' },
+  { key: 'almLegalName', hint: 'Razão social ALM LTDA.' },
+  { key: 'almCnpj', hint: 'CNPJ ALM' },
+  { key: 'almAddress', hint: 'Endereço sede ALM' },
+  { key: 'acafLegalName', hint: 'Razão social ACAF' },
+  { key: 'acafCnpj', hint: 'CNPJ ACAF' },
+  { key: 'companyLegalName', hint: 'Razão social da empresa' },
+  { key: 'companyTradeName', hint: 'Nome fantasia da empresa' },
+  { key: 'companyCnpj', hint: 'CNPJ da empresa' },
+  { key: 'companyAddressFull', hint: 'Endereço completo da empresa' },
+  { key: 'companyEmail', hint: 'E-mail da empresa' },
+  { key: 'companyPhone', hint: 'Telefone da empresa' },
+  { key: 'signatoryQualification', hint: 'Representante legal (nome, cargo, CPF)' },
+  { key: 'managerName', hint: 'Gestor (usuário logado)' },
+  { key: 'managerEmail', hint: 'E-mail do gestor' },
+  { key: 'managerCpf', hint: 'CPF do gestor' },
+  { key: 'contractMonth', hint: 'Mês de referência' },
+  { key: 'contractYear', hint: 'Ano de referência' },
+  { key: 'contractCity', hint: 'Cidade (foro)' },
+  { key: 'contractState', hint: 'UF (foro)' },
 ];
 
 export function getLegalDocumentTypes() {
@@ -359,6 +410,13 @@ export function createCompany(payload) {
 
 export function getCompany(id) {
   return fetchApi(`/api/admin/companies/${id}`);
+}
+
+export function patchCompanyBenefitBounds(companyId, body) {
+  return fetchApi(`/api/admin/companies/${encodeURIComponent(companyId)}/benefit-subsidy-bounds`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
 }
 
 export function updateCompanyStatus(id, status) {

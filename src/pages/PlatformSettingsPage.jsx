@@ -51,6 +51,45 @@ const SYSTEM_VARIABLES = [
     placeholder: 'Ex.: 1 ou 999',
   },
   {
+    id: 'corporateBenefitPerMonth',
+    key: 'corporateBenefitPerMonth',
+    kind: 'money',
+    name: 'Repasse corporativo — padrão',
+    description:
+      'Valor mensal padrão de repasse por colaborador (R$) quando a empresa ainda não definiu um agendamento próprio no portal corporativo.',
+    suffix: 'R$',
+    min: 0,
+    max: 99999,
+    step: 0.01,
+    placeholder: 'Ex.: 44,90',
+  },
+  {
+    id: 'corporateBenefitMin',
+    key: 'corporateBenefitMin',
+    kind: 'money',
+    name: 'Repasse corporativo — mínimo',
+    description:
+      'Piso global do repasse que o gestor da empresa pode configurar por colaborador. Empresas podem ter faixa própria no cadastro (mais restritiva).',
+    suffix: 'R$',
+    min: 0,
+    max: 99999,
+    step: 0.01,
+    placeholder: 'Ex.: 0,00',
+  },
+  {
+    id: 'corporateBenefitMax',
+    key: 'corporateBenefitMax',
+    kind: 'money',
+    name: 'Repasse corporativo — máximo',
+    description:
+      'Teto global do repasse configurável no portal corporativo. Use para limitar o subsídio em planos mais caros.',
+    suffix: 'R$',
+    min: 0,
+    max: 99999,
+    step: 0.01,
+    placeholder: 'Ex.: 799,90',
+  },
+  {
     id: 'gymSwitchMinCheckinsAtUnit',
     key: 'gymSwitchMinCheckinsAtUnit',
     kind: 'number',
@@ -98,6 +137,11 @@ function formatValue(row) {
   if (row.kind === 'text') {
     return row.value ? String(row.value) : '—';
   }
+  if (row.kind === 'money') {
+    const numeric = Number(String(row.value).replace(',', '.'));
+    if (Number.isNaN(numeric)) return '—';
+    return numeric.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
   if (row.kind === 'number') {
     const numeric = Number(String(row.value).replace(',', '.'));
     if (Number.isNaN(numeric)) return '—';
@@ -127,7 +171,7 @@ function SettingForm({ title, subtitle, breadcrumbs, initial, message, onSubmit,
     setBusy(true);
     setError('');
     try {
-      if (form.kind === 'number') {
+      if (form.kind === 'number' || form.kind === 'money') {
         const parsed = Number(String(form.value ?? '').replace(',', '.'));
         if (!Number.isFinite(parsed)) {
           setError('Informe um número válido (use vírgula ou ponto nas casas decimais).');
@@ -231,7 +275,11 @@ function SettingForm({ title, subtitle, breadcrumbs, initial, message, onSubmit,
                   <input
                     className={form.kind === 'secret' ? 'input input-mono' : 'input'}
                     type="text"
-                    inputMode={form.kind === 'percent' || form.kind === 'number' ? 'decimal' : undefined}
+                    inputMode={
+                      form.kind === 'percent' || form.kind === 'number' || form.kind === 'money'
+                        ? 'decimal'
+                        : undefined
+                    }
                     autoComplete="off"
                     spellCheck={false}
                     placeholder={
@@ -311,6 +359,15 @@ export function PlatformSettingsPage() {
           }
           if (variable.kind === 'number' && variable.key === 'gymSwitchMinCheckinsAtUnit') {
             defaultValue = domain.gymSwitchMinCheckinsAtUnit ?? 12;
+          }
+          if (variable.kind === 'money' && variable.key === 'corporateBenefitPerMonth') {
+            defaultValue = domain.corporateBenefitPerMonth ?? 44.9;
+          }
+          if (variable.kind === 'money' && variable.key === 'corporateBenefitMin') {
+            defaultValue = domain.corporateBenefitMin ?? 0;
+          }
+          if (variable.kind === 'money' && variable.key === 'corporateBenefitMax') {
+            defaultValue = domain.corporateBenefitMax ?? 799.9;
           }
           const value = domain[variable.key] ?? defaultValue;
           return {

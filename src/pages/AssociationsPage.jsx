@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createAssociation, fetchAssociations, updateAssociation } from '../api/admin.js';
+import { AssociationMemberConsultSection } from '../components/AssociationMemberConsultSyncPanel.jsx';
+import { AssociationPortalAccessLogPanel } from '../components/AssociationPortalAccessLogPanel.jsx';
 import { AppLoadingPanel } from '../components/crud/AppLoading.jsx';
 import { CrudAlerts } from '../components/crud/CrudAlerts.jsx';
 import { CrudFormActions, CrudViewActions } from '../components/crud/CrudFormActions.jsx';
@@ -36,6 +38,7 @@ function AssociationForm({
   onEdit,
   associationId,
   portalUsersEditable = false,
+  canManageIntegration = false,
 }) {
   const [form, setForm] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -151,6 +154,16 @@ function AssociationForm({
         </div>
       </section>
       {associationId ? (
+        <AssociationMemberConsultSection
+          associationId={associationId}
+          form={form}
+          setForm={setForm}
+          configEditable={!form.readOnly && canManageIntegration}
+          canRunOps={canManageIntegration}
+        />
+      ) : null}
+      {associationId ? <AssociationPortalAccessLogPanel associationId={associationId} /> : null}
+      {associationId ? (
         <AssociationPortalUsersField
           associationId={associationId}
           associationName={initial.name}
@@ -252,6 +265,7 @@ export default function AssociationsPage() {
       <AssociationForm
         associationId={selected.id}
         portalUsersEditable={canManage}
+        canManageIntegration={canManage}
         title={recordHeader.title}
         subtitle={recordHeader.subtitle}
         breadcrumbs={recordHeader.breadcrumbs}
@@ -264,6 +278,13 @@ export default function AssociationsPage() {
           sortOrder: selected.sortOrder ?? 0,
           active: selected.active,
           partnersPermissionKey: selected.partnersPermissionKey,
+          memberConsultApiBaseUrl: selected.memberConsultApiBaseUrl ?? '',
+          memberConsultApiKey: '',
+          memberConsultApiKeySet: selected.memberConsultApiKeySet === true,
+          memberConsultAutoSyncEnabled: selected.memberConsultAutoSyncEnabled === true,
+          memberConsultAutoSyncLastRunAt: selected.memberConsultAutoSyncLastRunAt ?? null,
+          memberConsultAutoSyncLastSummary: selected.memberConsultAutoSyncLastSummary ?? null,
+          memberConsultTestCnpj: '',
           readOnly: router.isViewing,
           onEdit: canManage ? () => router.goToEdit(selected.id) : undefined,
           submitLabel: 'Salvar alterações',
@@ -278,6 +299,9 @@ export default function AssociationsPage() {
             portalPublicUrl: form.portalPublicUrl?.trim() || null,
             sortOrder: form.sortOrder,
             active: form.active,
+            memberConsultApiBaseUrl: form.memberConsultApiBaseUrl?.trim() || null,
+            memberConsultApiKey: form.memberConsultApiKey?.trim() || undefined,
+            memberConsultAutoSyncEnabled: form.memberConsultAutoSyncEnabled === true,
           });
           setMessage('Associação atualizada.');
           router.goToView(selected.id);

@@ -22,6 +22,11 @@ function loadFees(payerKind, payerId) {
   return listNetworkMembershipFees(payerId);
 }
 
+function isZeroCostInvoice(invoice) {
+  if (!invoice) return false;
+  return Number(invoice.totalAmount) <= 0 || Number(invoice.activeEmployees) <= 0;
+}
+
 function chipStatusForGroup(group) {
   const invoice = group.invoice;
   const receivables = group.receivables ?? [];
@@ -29,6 +34,9 @@ function chipStatusForGroup(group) {
     receivables.length > 0 && group.totalPaidAmount >= group.totalReceivableAmount - 0.01;
 
   if (financeOk) return { statusLabel: 'Quitado', isPaid: true };
+  if (invoice?.status === 'paid' && isZeroCostInvoice(invoice)) {
+    return { statusLabel: 'Sem custos', isPaid: true };
+  }
   if (invoice?.status === 'paid') return { statusLabel: 'Fechada', isPaid: true };
   if (invoice) {
     return {
@@ -205,8 +213,12 @@ function PayerMembershipFeeMonthDetail({ group, showInvoice }) {
     receivables.length > 0 && group.totalPaidAmount >= group.totalReceivableAmount - 0.01;
 
   let headlineStatus;
+  const zeroCost = invoice && isZeroCostInvoice(invoice);
+
   if (financeOk) {
     headlineStatus = <span className="badge badge-success">Quitado no financeiro</span>;
+  } else if (invoicePaid && zeroCost) {
+    headlineStatus = <span className="badge badge-success">Sem custos — quitada</span>;
   } else if (invoicePaid && receivables.length === 0) {
     headlineStatus = <span className="badge badge-muted">Fatura paga — sem recebível</span>;
   } else if (invoice) {
@@ -291,6 +303,10 @@ function PayerMembershipFeeMonthDetail({ group, showInvoice }) {
             </tbody>
           </table>
         </div>
+      ) : invoicePaid && zeroCost ? (
+        <p className="muted payer-membership-fee-detail__foot-note">
+          Nenhum colaborador faturável neste mês — registro encerrado automaticamente, sem cobrança.
+        </p>
       ) : invoicePaid ? (
         <p className="muted payer-membership-fee-detail__foot-note">
           Fatura quitada — conferir sincronização em contas a receber se o valor não aparecer acima.

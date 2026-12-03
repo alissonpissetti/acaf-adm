@@ -305,11 +305,18 @@
 
   .company-detail-hero-inner,
   .company-detail-hero-body {
+    display: flex;
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
     gap: 0.875rem;
     padding: 1rem 0.875rem 0.75rem;
+  }
+
+  .company-detail-hero-inner .company-detail-facts,
+  .company-detail-hero-inner .company-detail-stats.company-detail-stats--hero {
+    grid-column: auto;
+    grid-row: auto;
   }
 
   .company-detail-identity {
