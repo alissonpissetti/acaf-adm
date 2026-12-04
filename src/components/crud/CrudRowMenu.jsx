@@ -29,6 +29,8 @@ export function CrudRowMenu({
   onView,
   onEdit,
   onDelete,
+  deleteDisabled = false,
+  deleteLabel = 'Excluir',
   extraItems = [],
 }) {
   const menuId = useId();
@@ -49,9 +51,10 @@ export function CrudRowMenu({
   if (onDelete) {
     items.push({
       key: 'delete',
-      label: 'Excluir',
+      label: deleteDisabled ? `${deleteLabel} (indisponível)` : deleteLabel,
       icon: Trash2,
-      onClick: onDelete,
+      onClick: deleteDisabled ? undefined : onDelete,
+      disabled: deleteDisabled,
       danger: true,
     });
   }

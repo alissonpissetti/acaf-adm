@@ -205,9 +205,15 @@ export function CompaniesList({
       return;
     }
     const label = companyDisplayName(row);
+    const managers = row.managers ?? 0;
+    const employees = row.employees ?? 0;
+    const unlinkNote =
+      managers + employees > 0
+        ? ' Colaboradores, gestores e faturas em aberto (sem pagamento) serão removidos com o cadastro.'
+        : '';
     const confirmed = await appConfirm({
       title: 'Excluir empresa',
-      message: `Excluir "${label}"? Esta ação não pode ser desfeita.`,
+      message: `Excluir "${label}"? Esta ação não pode ser desfeita.${unlinkNote}`,
       confirmLabel: 'Excluir empresa',
       cancelLabel: 'Cancelar',
       tone: 'danger',
@@ -220,7 +226,7 @@ export function CompaniesList({
     <div className="page-stack crud-list-page companies-page">
       <PageHeader
         title="Empresas"
-        subtitle="Cadastros do portal corporativo — aprovação, gestores de RH e visão dos colaboradores."
+        subtitle="Cadastros do portal corporativo. Só é possível excluir empresas sem faturas pagas (> R$ 0) e sem contas a pagar ou a receber no financeiro."
         actions={
           onAdd ? (
             <button type="button" className="btn-primary" onClick={onAdd}>
@@ -392,6 +398,7 @@ export function CompaniesList({
                     onView={onView ? () => onView(row.id) : undefined}
                     onEdit={onEdit ? () => onEdit(row.id) : undefined}
                     onDelete={onDelete ? () => void confirmDeleteCompany(row) : undefined}
+                    deleteDisabled={false}
                     onCopyOnboarding={() => void copyOnboardingUrl(row, null)}
                     onboardingLabel={onboarding.menuLabel}
                     onboardingDisabled={onboarding.disabled}
@@ -405,6 +412,13 @@ export function CompaniesList({
           onView={onView ? (row) => onView(row.id) : undefined}
           onEdit={onEdit ? (row) => onEdit(row.id) : undefined}
           onDelete={onDelete ? (row) => void confirmDeleteCompany(row) : undefined}
+          getRowDeleteProps={(row) => ({
+            disabled: false,
+            title:
+              row.canDelete === false
+                ? row.deleteBlockedReason || 'Não é possível excluir esta empresa.'
+                : 'Excluir empresa',
+          })}
           renderActionsExtra={renderOnboardingCopyAction}
         />
       </section>

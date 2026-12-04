@@ -333,11 +333,19 @@ export function CompanyEditScreen({
   };
 
   const removeCompany = async () => {
-    if (company?.canDelete === false) return;
+    if (company?.canDelete === false) {
+      setError(company.deleteBlockedReason || 'Não é possível excluir esta empresa.');
+      return;
+    }
     const label = companyDisplayName(company);
+    const headcount = countManagers(company) + countEmployees(company);
+    const unlinkNote =
+      headcount > 0
+        ? ' Colaboradores, gestores e faturas em aberto (sem pagamento) serão removidos com o cadastro.'
+        : '';
     const confirmed = await appConfirm({
       title: 'Excluir empresa',
-      message: `Excluir "${label}"? Esta ação não pode ser desfeita.`,
+      message: `Excluir "${label}"? Esta ação não pode ser desfeita.${unlinkNote}`,
       confirmLabel: 'Excluir empresa',
       cancelLabel: 'Cancelar',
       tone: 'danger',
@@ -718,20 +726,13 @@ export function CompanyEditScreen({
             {company.canDelete === false && company.deleteBlockedReason ? (
               <div className="alert-banner alert-banner-warning company-detail-delete-hint">
                 <p>{company.deleteBlockedReason}</p>
-                {!readOnly && (company.employees?.length || managerCount > 0) ? (
-                  <p className="company-detail-delete-hint__actions">
-                    {managerCount > 0 ? (
-                      <button type="button" className="btn-ghost btn-sm" onClick={() => setActiveTab('gestores')}>
-                        Ir para Gestores
-                      </button>
-                    ) : null}
-                    {employees.length > 0 ? (
-                      <button type="button" className="btn-ghost btn-sm" onClick={() => setActiveTab('colaboradores')}>
-                        Ir para Colaboradores
-                      </button>
-                    ) : null}
-                  </p>
-                ) : null}
+              </div>
+            ) : !readOnly && (company.employees?.length || managerCount > 0) ? (
+              <div className="alert-banner company-detail-delete-hint">
+                <p>
+                  Ao excluir, colaboradores e gestores são desvinculados automaticamente. Não é permitido
+                  remover empresas com faturas pagas acima de R$ 0 ou com contas a pagar/receber no financeiro.
+                </p>
               </div>
             ) : null}
 
@@ -772,7 +773,7 @@ export function CompanyEditScreen({
                 <button
                   type="button"
                   className="btn-ghost btn-danger"
-                  disabled={busy || company.canDelete === false}
+                  disabled={busy}
                   title={
                     company.canDelete === false
                       ? company.deleteBlockedReason || 'Não é possível excluir esta empresa.'

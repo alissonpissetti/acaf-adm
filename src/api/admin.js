@@ -208,6 +208,22 @@ export const DOCUMENT_TEMPLATE_VARIABLES = [
   { key: 'contractYear', hint: 'Ano de referência' },
   { key: 'contractCity', hint: 'Cidade (foro)' },
   { key: 'contractState', hint: 'UF (foro)' },
+  { key: 'summaryPlanProduct', hint: 'Quadro-resumo: plano/produto' },
+  { key: 'summaryBeneficiaryCount', hint: 'Quadro-resumo: beneficiários' },
+  { key: 'summaryMonthlyAmountPerBeneficiary', hint: 'Quadro-resumo: valor/mês' },
+  { key: 'summaryCompanySubsidy', hint: 'Quadro-resumo: subsídio empresa' },
+  { key: 'summaryBeneficiaryCopay', hint: 'Quadro-resumo: coparticipação' },
+  { key: 'summaryBillingCycle', hint: 'Quadro-resumo: faturamento' },
+  { key: 'summaryDueDay', hint: 'Quadro-resumo: vencimento' },
+  { key: 'summaryDepositGuarantee', hint: 'Quadro-resumo: garantia' },
+  { key: 'summaryFinancialExposureLimit', hint: 'Quadro-resumo: limite exposição' },
+  { key: 'summaryCurePeriod', hint: 'Quadro-resumo: prazo de cura' },
+  { key: 'summaryBeneficiarySuspension', hint: 'Quadro-resumo: suspensão' },
+  { key: 'summaryTerminationForDefault', hint: 'Quadro-resumo: rescisão' },
+  { key: 'summaryNotificationChannel', hint: 'Quadro-resumo: notificações' },
+  { key: 'summaryContractDuration', hint: 'Quadro-resumo: vigência' },
+  { key: 'summaryEarlyTerminationFee', hint: 'Quadro-resumo: multa rescisão' },
+  { key: 'summaryAcafRole', hint: 'Quadro-resumo: papel ACAF' },
 ];
 
 export function getLegalDocumentTypes() {

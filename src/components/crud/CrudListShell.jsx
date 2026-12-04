@@ -52,6 +52,8 @@ export function CrudListShell({
   onDuplicate,
   onDelete,
   canDeleteRow,
+  /** `(row) => ({ disabled, title })` — desabilita excluir na linha (desktop) sem esconder o botão. */
+  getRowDeleteProps,
   canManage = true,
   renderCell,
   children,
@@ -212,6 +214,8 @@ export function CrudListShell({
                               ? () => onDelete(row)
                               : undefined
                           }
+                          deleteDisabled={getRowDeleteProps?.(row)?.disabled ?? false}
+                          deleteTitle={getRowDeleteProps?.(row)?.title ?? 'Excluir'}
                         >
                           {renderActionsExtra ? renderActionsExtra(row) : null}
                         </CrudRowActions>

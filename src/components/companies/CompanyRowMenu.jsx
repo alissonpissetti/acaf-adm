@@ -8,6 +8,8 @@ export function CompanyRowMenu({
   onView,
   onEdit,
   onDelete,
+  deleteDisabled = false,
+  deleteTitle = 'Excluir',
   onCopyOnboarding,
   onboardingLabel = 'Copiar link de onboarding',
   onboardingDisabled = false,
@@ -31,6 +33,8 @@ export function CompanyRowMenu({
       onView={onView}
       onEdit={onEdit}
       onDelete={onDelete}
+      deleteDisabled={deleteDisabled}
+      deleteLabel={deleteTitle}
       extraItems={extraItems}
     />
   );
