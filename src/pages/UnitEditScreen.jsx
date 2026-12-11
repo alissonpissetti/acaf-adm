@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   deleteUnit,
   fetchAssociations,
@@ -27,6 +27,7 @@ import {
   payloadFromAcafForm,
 } from '../utils/acafAssociateForm.js';
 import { formatPercentPtBr, parseOptionalPercent } from '../utils/parsePercentInput.js';
+import { partnerVerticalCopy } from '../utils/partnerVerticalCopy.js';
 
 const TABS = [
   { id: 'dados', label: 'Dados da unidade' },
@@ -42,17 +43,39 @@ const TABS = [
 const FORM_TABS = new Set(['dados', 'endereco', 'horario', 'diarias']);
 
 export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
+  const isHealthNetwork = network?.movlyVertical === 'health';
+  const copy = useMemo(() => partnerVerticalCopy(network?.movlyVertical), [network?.movlyVertical]);
+  const tabs = useMemo(() => {
+    const labeled = TABS.map((tab) =>
+      tab.id === 'dados' ? { ...tab, label: copy.unitTabDados } : tab,
+    );
+    if (!isHealthNetwork) return labeled;
+    return labeled.filter(
+      (tab) => tab.id !== 'checkins' && tab.id !== 'clientes' && tab.id !== 'diarias',
+    );
+  }, [copy.unitTabDados, isHealthNetwork]);
   const [unit, setUnit] = useState(null);
   const [form, setForm] = useState(null);
   const [activeTab, setActiveTab] = useState('dados');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const [platformDefaults, setPlatformDefaults] = useState({ connectFeePercent: 20, dailyFeePercent: 20 });
+  const [platformDefaults, setPlatformDefaults] = useState({
+    connectFeePercent: 20,
+    dailyFeePercent: 20,
+    healthFeePercent: 20,
+  });
   const [connectOverrideInput, setConnectOverrideInput] = useState('');
   const [dailyOverrideInput, setDailyOverrideInput] = useState('');
   const [associationOptions, setAssociationOptions] = useState([]);
   const [consultBusy, setConsultBusy] = useState(false);
+
+  const healthRepasseClinicDefault = useMemo(() => {
+    if (network?.dailyFeePercentOverride != null && network.dailyFeePercentOverride !== '') {
+      return Number(network.dailyFeePercentOverride);
+    }
+    return platformDefaults.healthFeePercent;
+  }, [network?.dailyFeePercentOverride, platformDefaults.healthFeePercent]);
 
   useEffect(() => {
     getPlatformFeeDefaults()
@@ -81,7 +104,7 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
       .then((units) => {
         const found = units.find((item) => item.id === unitId);
         if (!found) {
-          throw new Error('Unidade não encontrada.');
+          throw new Error(copy.unitNotFound);
         }
         setUnit(found);
         const address = unitToAddressForm(found);
@@ -131,7 +154,7 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
         return;
       }
       setMessage(
-        `Prévia ACAF: ação «${row.action}»${row.protected ? ' (unidade protegida — só status)' : ''}` +
+        `Prévia da API: ação «${row.action}»${row.protected ? ' (unidade protegida — só status)' : ''}` +
           (row.changes?.length ? ` — ${row.changes.length} campo(s) na API.` : '.'),
       );
     } catch (err) {
@@ -147,11 +170,20 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
     setError('');
     setMessage('');
     try {
-      const connectParsed = parseOptionalPercent(connectOverrideInput);
       const dailyParsed = parseOptionalPercent(dailyOverrideInput);
-      if (connectParsed === undefined || dailyParsed === undefined) {
+      let connectParsed;
+      if (!isHealthNetwork) {
+        connectParsed = parseOptionalPercent(connectOverrideInput);
+        if (connectParsed === undefined || dailyParsed === undefined) {
+          setError(
+            'Informe percentuais válidos (0–100), com vírgula ou ponto nas decimais, ou deixe em branco para usar rede/padrão global.',
+          );
+          setBusy(false);
+          return;
+        }
+      } else if (dailyParsed === undefined) {
         setError(
-          'Informe percentuais válidos (0–100), com vírgula ou ponto nas decimais, ou deixe em branco para usar rede/padrão global.',
+          'Informe um percentual válido (0–100), com vírgula ou ponto nas decimais, ou deixe em branco para herdar da clínica / padrão global.',
         );
         setBusy(false);
         return;
@@ -168,8 +200,12 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
         weeklySchedule: form.weeklySchedule,
         description: form.description,
         dailyPassActive: form.dailyPassActive,
-        connectFeePercentOverride: connectParsed,
-        dailyFeePercentOverride: dailyParsed,
+        ...(isHealthNetwork
+          ? { dailyFeePercentOverride: dailyParsed }
+          : {
+              connectFeePercentOverride: connectParsed,
+              dailyFeePercentOverride: dailyParsed,
+            }),
       };
       if (form.acafAssociate) {
         patch.acafAssociate = payloadFromAcafForm(form.acafAssociate);
@@ -224,7 +260,7 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
     return (
       <div className="page-stack">
         <section className="panel">
-          <div className="panel-body">Carregando unidade…</div>
+          <div className="panel-body">{copy.unitLoading}</div>
         </section>
       </div>
     );
@@ -233,9 +269,9 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
   if (!unit || !form) {
     return (
       <div className="page-stack">
-        <p className="error-text">{error || 'Unidade não encontrada.'}</p>
+        <p className="error-text">{error || copy.unitNotFound}</p>
         <button type="button" className="btn-ghost" onClick={onBack.toNetwork}>
-          Voltar para rede
+          {copy.unitEditBack}
         </button>
       </div>
     );
@@ -243,8 +279,8 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
 
   const unitPanel = (
     <section className="panel">
-        <div className="unit-edit-tabs" role="tablist" aria-label="Seções da unidade">
-          {TABS.map((tab) => (
+        <div className="unit-edit-tabs" role="tablist" aria-label="Seções do cadastro">
+          {tabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
@@ -264,7 +300,7 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
               {activeTab === 'dados' ? (
                 <div className="unit-edit-tab-panel field-span-full" role="tabpanel">
                   <label>
-                    <span>Nome da unidade</span>
+                    <span>{copy.unitNameLabel}</span>
                     <input
                       value={form.unitName}
                       onChange={(e) => setForm({ ...form, unitName: e.target.value })}
@@ -276,15 +312,16 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
 
                   {form.acafAssociate ? (
                     <section className="form-section field-span-full acaf-fiscal-panel">
-                      <h3 className="form-section-title">Cadastro fiscal desta unidade</h3>
+                      <h3 className="form-section-title">{copy.unitFiscalTitle}</h3>
                       <p className="muted unit-tab-help">
-                        CNPJ e razão social por unidade. E-mail e celular do dia a dia são os da rede (resumo
-                        acima).
+                        CNPJ e razão social por {isHealthNetwork ? 'ponto' : 'unidade'}. Contato da{' '}
+                        {isHealthNetwork ? 'clínica' : 'rede'} e contatos da API aparecem acima; abaixo ficam
+                        vínculo com associações e dados fiscais.
                       </p>
                       <h3 className="section-subtitle">
                         {form.acafAssociate.cadastralMode === 'spreadsheet'
                           ? 'Dados da importação movly.'
-                          : 'Cadastro fiscal da unidade'}
+                          : copy.unitFiscalSubtitle}
                       </h3>
                       <p className="muted">
                         {form.acafAssociate.cadastralMode === 'spreadsheet' ? (
@@ -345,10 +382,9 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
                             disabled={busy}
                           />
                         </label>
-                        <label>
+                        <label className="select-field">
                           <span>Agrupador comercial (opcional)</span>
                           <select
-                            className="input"
                             value={form.acafAssociate.associationId ?? ''}
                             onChange={(e) =>
                               setForm({
@@ -460,7 +496,7 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
                           <div className="field-span-2 form-actions">
                             <button
                               type="button"
-                              className="btn-secondary btn-sm"
+                              className="btn-secondary"
                               disabled={busy || consultBusy}
                               onClick={() => void consultAcafPreview()}
                             >
@@ -515,6 +551,49 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
                       </div>
                     </section>
                   ) : null}
+                  {isHealthNetwork ? (
+                    <div className="field-span-full network-platform-fees" style={{ marginTop: 8 }}>
+                      <h3 className="section-subtitle">Taxa de repasse (Saúde)</h3>
+                      <div className="network-platform-fees-layout">
+                        <p className="network-platform-fees-intro muted unit-tab-help">
+                          Ordem: <strong>ponto</strong> → <strong>clínica</strong> → padrão global Saúde (
+                          {formatPercentPtBr(platformDefaults.healthFeePercent)}
+                          {network?.dailyFeePercentOverride != null
+                            ? ` · nesta clínica ${formatPercentPtBr(network.dailyFeePercentOverride)}`
+                            : ''}
+                          ). Deixe em branco para herdar. O preço da consulta é definido no cadastro do profissional.
+                        </p>
+                        <div className="network-platform-fees-cards">
+                          <div className="network-platform-fee-card">
+                            <div className="network-platform-fee-card-head">
+                              <span className="network-platform-fee-card-title">Taxa de repasse (Saúde)</span>
+                              <span
+                                className={`network-platform-fee-badge ${
+                                  String(dailyOverrideInput).trim() ? 'network-platform-fee-badge--fixed' : ''
+                                }`}
+                              >
+                                {String(dailyOverrideInput).trim() ? 'Só este ponto' : 'Herdando'}
+                              </span>
+                            </div>
+                            <label className="network-platform-fee-field">
+                              <span>Percentual (opcional)</span>
+                              <input
+                                className="input"
+                                type="text"
+                                inputMode="decimal"
+                                autoComplete="off"
+                                spellCheck={false}
+                                placeholder={`Clínica / padrão ${formatPercentPtBr(healthRepasseClinicDefault)}`}
+                                value={dailyOverrideInput}
+                                onChange={(e) => setDailyOverrideInput(e.target.value)}
+                                disabled={busy}
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
                   <label className="field-span-2">
                     <span>Descrição</span>
                     <textarea
@@ -553,7 +632,9 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
                   <label>
                     <span>Diária avulsa</span>
                     <p className="muted unit-tab-help">
-                      Define se a unidade aceita venda de diárias avulsas pelo app.
+                      {isHealthNetwork
+                        ? 'Consultas agendadas são cobradas como diária por horário (configurada no portal movly.saúde).'
+                        : 'Define se a unidade aceita venda de diárias avulsas pelo app.'}
                     </p>
                     <div className="toggle-row">
                       <button
@@ -573,15 +654,30 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
                     </div>
                   </label>
                   <div className="field-span-full network-platform-fees" style={{ marginTop: 16 }}>
-                    <h3 className="section-subtitle">Taxa da plataforma (unidade)</h3>
+                    <h3 className="section-subtitle">
+                      {isHealthNetwork ? 'Taxa de repasse (Saúde)' : 'Taxa da plataforma (unidade)'}
+                    </h3>
                     <div className="network-platform-fees-layout">
-                      <p className="network-platform-fees-intro muted unit-tab-help">
-                        Ordem de aplicação: <strong>unidade</strong> → <strong>rede</strong> → padrão global (
-                        <strong>Sistema → Configurações</strong>: planos {formatPercentPtBr(platformDefaults.connectFeePercent)}{' '}
-                        · diárias {formatPercentPtBr(platformDefaults.dailyFeePercent)}). Deixe em branco para herdar da
-                        rede / global. Use vírgula ou ponto nas decimais.
-                      </p>
+                      {isHealthNetwork ? (
+                        <p className="network-platform-fees-intro muted unit-tab-help">
+                          Ordem: <strong>ponto</strong> → <strong>clínica</strong> → padrão global Saúde (
+                          {formatPercentPtBr(platformDefaults.healthFeePercent)}
+                          {network?.dailyFeePercentOverride != null
+                            ? ` · nesta clínica ${formatPercentPtBr(network.dailyFeePercentOverride)}`
+                            : ''}
+                          ). Deixe em branco para herdar.
+                        </p>
+                      ) : (
+                        <p className="network-platform-fees-intro muted unit-tab-help">
+                          Ordem de aplicação: <strong>unidade</strong> → <strong>rede</strong> → padrão global (
+                          <strong>Sistema → Configurações</strong>
+                          : planos {formatPercentPtBr(platformDefaults.connectFeePercent)} · diárias{' '}
+                          {formatPercentPtBr(platformDefaults.dailyFeePercent)}). Deixe em branco para herdar da rede /
+                          global. Use vírgula ou ponto nas decimais.
+                        </p>
+                      )}
                       <div className="network-platform-fees-cards">
+                        {!isHealthNetwork ? (
                         <div className="network-platform-fee-card">
                           <div className="network-platform-fee-card-head">
                             <span className="network-platform-fee-card-title">Planos de assinatura</span>
@@ -608,9 +704,12 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
                             />
                           </label>
                         </div>
+                        ) : null}
                         <div className="network-platform-fee-card">
                           <div className="network-platform-fee-card-head">
-                            <span className="network-platform-fee-card-title">Diárias avulsas</span>
+                            <span className="network-platform-fee-card-title">
+                              {isHealthNetwork ? 'Taxa de repasse (Saúde)' : 'Diárias avulsas'}
+                            </span>
                             <span
                               className={`network-platform-fee-badge ${
                                 String(dailyOverrideInput).trim() ? 'network-platform-fee-badge--fixed' : ''
@@ -627,7 +726,9 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
                               inputMode="decimal"
                               autoComplete="off"
                               spellCheck={false}
-                              placeholder={`Rede / padrão ${formatPercentPtBr(platformDefaults.dailyFeePercent)}`}
+                              placeholder={`Clínica / padrão ${formatPercentPtBr(
+                                isHealthNetwork ? healthRepasseClinicDefault : platformDefaults.dailyFeePercent,
+                              )}`}
                               value={dailyOverrideInput}
                               onChange={(e) => setDailyOverrideInput(e.target.value)}
                               disabled={busy}
@@ -701,7 +802,7 @@ export function UnitEditScreen({ network, unitId, onBack, onUpdated }) {
         subtitle={`${network.name} · ${formatUnitLocation(form)}`}
         actions={
           <button type="button" className="btn-ghost" onClick={onBack.toNetwork}>
-            Voltar para rede
+            {copy.unitEditBack}
           </button>
         }
       />

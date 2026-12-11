@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { deleteUsers, getUsers } from '../api/users.js';
+import { deleteUser, deleteUsers, getUsers } from '../api/users.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { AppLoadingPanel } from '../components/crud/AppLoading.jsx';
 import { CrudAlerts } from '../components/crud/CrudAlerts.jsx';
@@ -91,6 +91,17 @@ export function UsersPage() {
       onAdd={router.goToCreate}
       onView={router.goToView}
       onEdit={router.goToEdit}
+      onRemove={async (id) => {
+        setError('');
+        setMessage('');
+        try {
+          await deleteUser(id);
+          await load();
+          setMessage('Usuário removido.');
+        } catch (err) {
+          setError(err.message);
+        }
+      }}
       onBulkRemove={async (ids) => {
         setError('');
         setMessage('');

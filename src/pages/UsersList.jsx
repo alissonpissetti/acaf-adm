@@ -132,6 +132,7 @@ export function UsersList({
   onAdd,
   onView,
   onEdit,
+  onRemove,
   onBulkRemove,
 }) {
   const location = useLocation();
@@ -243,6 +244,32 @@ export function UsersList({
       return next;
     });
   }, [pageSelectableIds]);
+
+  const confirmRemoveUser = async (user) => {
+    if (!onRemove || !user?.id || user.id === currentUserId) return;
+
+    const confirmed = await appConfirm({
+      title: 'Remover usuário',
+      message: `Remover o usuário "${user.name}"? Esta ação não pode ser desfeita.`,
+      confirmLabel: 'Remover usuário',
+      cancelLabel: 'Cancelar',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+
+    setBusy(true);
+    try {
+      await onRemove(user.id);
+      setSelectedIds((current) => {
+        if (!current.has(user.id)) return current;
+        const next = new Set(current);
+        next.delete(user.id);
+        return next;
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const removeSelected = async () => {
     const ids = [...selectedIds];
@@ -466,6 +493,13 @@ export function UsersList({
                   onClose={() => setOpenRowMenuId(null)}
                   onView={onView ? () => onView(row.id) : undefined}
                   onEdit={canManage && onEdit ? () => onEdit(row.id) : undefined}
+                  onDelete={
+                    canManage && onRemove && row.id !== currentUserId
+                      ? () => void confirmRemoveUser(row)
+                      : undefined
+                  }
+                  deleteDisabled={row.id === currentUserId}
+                  deleteLabel="Remover"
                 />
               ),
             },
@@ -480,6 +514,18 @@ export function UsersList({
           }
           onView={onView ? (row) => onView(row.id) : undefined}
           onEdit={canManage && onEdit ? (row) => onEdit(row.id) : undefined}
+          onDelete={
+            canManage && onRemove
+              ? (row) => void confirmRemoveUser(row)
+              : undefined
+          }
+          getRowDeleteProps={(row) => ({
+            disabled: row.id === currentUserId,
+            title:
+              row.id === currentUserId
+                ? 'Você não pode remover seu próprio usuário.'
+                : 'Remover usuário',
+          })}
           canManage={canManage}
         />
       </section>

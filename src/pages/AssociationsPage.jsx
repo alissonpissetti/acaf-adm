@@ -284,6 +284,7 @@ export default function AssociationsPage() {
           memberConsultAutoSyncEnabled: selected.memberConsultAutoSyncEnabled === true,
           memberConsultAutoSyncLastRunAt: selected.memberConsultAutoSyncLastRunAt ?? null,
           memberConsultAutoSyncLastSummary: selected.memberConsultAutoSyncLastSummary ?? null,
+          memberConsultCatalogListDesde: selected.memberConsultCatalogListDesde ?? '',
           memberConsultTestCnpj: '',
           readOnly: router.isViewing,
           onEdit: canManage ? () => router.goToEdit(selected.id) : undefined,

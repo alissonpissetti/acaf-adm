@@ -2,7 +2,7 @@
 
 :root {
   --mobile-breakpoint: 960px;
-  --touch-target: 2.75rem;
+  --touch-target: 2.5rem;
 }
 
 @media (max-width: 960px) {
@@ -32,9 +32,31 @@
   }
 
   .page-header-actions .btn-primary,
+  .page-header-actions .btn-secondary,
   .page-header-actions .btn-ghost {
     width: 100%;
     min-height: var(--touch-target);
+  }
+
+  .networks-operacao-page .page-header-actions .page-header-actions-row {
+    flex-direction: row;
+    justify-content: stretch;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .networks-operacao-page .page-header-actions .page-header-actions-row > .btn-primary,
+  .networks-operacao-page .page-header-actions .page-header-actions-row > .btn-ghost,
+  .networks-operacao-page .page-header-actions .page-header-actions-row > .btn-secondary,
+  .networks-operacao-page .page-header-actions .page-header-actions-row > a.btn-ghost {
+    width: auto;
+    flex: 1 1 calc(50% - 0.25rem);
+    min-width: 0;
+    justify-content: center;
+  }
+
+  .networks-operacao-page .page-header-actions .page-header-actions-row > .btn-primary {
+    flex: 1 1 100%;
   }
 
   .panel-header {
@@ -96,7 +118,9 @@
   }
 
   .form-actions .btn-primary,
-  .form-actions .btn-ghost {
+  .form-actions .btn-secondary,
+  .form-actions .btn-ghost,
+  .form-actions .btn-danger {
     width: 100%;
     min-height: var(--touch-target);
     justify-content: center;
@@ -123,24 +147,51 @@
   }
 
   .crud-view-actions-primary .btn-primary,
+  .crud-view-actions-primary .btn-secondary,
   .crud-view-actions-primary .btn-ghost,
   .crud-view-actions-secondary .btn-primary,
+  .crud-view-actions-secondary .btn-secondary,
   .crud-view-actions-secondary .btn-ghost,
   .crud-form-actions .btn-primary,
-  .crud-form-actions .btn-ghost {
+  .crud-form-actions .btn-secondary,
+  .crud-form-actions .btn-ghost,
+  .crud-form-actions .btn-danger {
+    width: 100%;
+    min-height: var(--touch-target);
+    justify-content: center;
+  }
+
+  .assoc-member-consult-actions .btn-primary,
+  .assoc-member-consult-actions .btn-secondary {
+    width: 100%;
+    min-height: var(--touch-target);
+    justify-content: center;
+  }
+
+  .commercial-mark-lost-actions .btn-primary,
+  .commercial-mark-lost-actions .btn-secondary,
+  .commercial-mark-lost-actions .btn-ghost,
+  .commercial-mark-lost-actions .btn-danger,
+  .commercial-lead-modal-actions .btn-primary,
+  .commercial-lead-modal-actions .btn-secondary,
+  .commercial-lead-modal-actions .btn-ghost {
     width: 100%;
     min-height: var(--touch-target);
     justify-content: center;
   }
 
   .btn-primary,
-  .btn-ghost {
+  .btn-secondary,
+  .btn-ghost,
+  .btn-danger {
     min-height: var(--touch-target);
   }
 
   .btn-primary.btn-sm,
-  .btn-ghost.btn-sm {
-    min-height: 2.25rem;
+  .btn-secondary.btn-sm,
+  .btn-ghost.btn-sm,
+  .btn-danger.btn-sm {
+    min-height: 2rem;
   }
 
   .input,
@@ -1022,12 +1073,11 @@
     line-height: 1.4;
   }
 
-  .networks-operacao-page .networks-partner-onboarding-kpi {
-    max-width: none;
+  .networks-operacao-page .networks-partner-kpi-grid .dashboard-kpi-card--compact {
     padding: 0.75rem 1rem;
   }
 
-  .networks-operacao-page .networks-partner-onboarding-kpi .stat-panel-hint {
+  .networks-operacao-page .networks-partner-kpi-grid .dashboard-kpi-card__hint {
     display: none;
   }
 

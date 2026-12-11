@@ -16,6 +16,7 @@ import {
   partnerAccessStatusSortRank,
 } from '../utils/networkPartnerAccessFilter.js';
 import { networkMatchesNameOrCnpj } from '../utils/networkCnpjSearch.js';
+import { movlyVerticalBadgeLabel } from '../utils/movlyVerticalFilter.js';
 import { DenseListRowIdentity } from '../components/crud/DenseListRowIdentity.jsx';
 import { NetworkPartnerRowMenu } from '../components/networks/NetworkPartnerRowMenu.jsx';
 
@@ -482,12 +483,13 @@ export function NetworksList({
           className: 'data-table-cell-wrap data-table-col-network-name',
           render: (row) => {
             const email = row.onboardingInviteEmail;
+            const verticalLabel = movlyVerticalBadgeLabel(row);
             return (
               <DenseListRowIdentity
                 title={row.name}
                 badge={partnerAccessStatusLabel(row)}
                 badgeClassName={partnerAccessStatusBadgeClass(row)}
-                meta={email || 'Sem e-mail de convite'}
+                meta={`${verticalLabel}${email ? ` · ${email}` : ''}`}
                 metaClassName={email ? '' : 'muted'}
               />
             );

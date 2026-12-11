@@ -13,6 +13,7 @@ import {
   getPartnerLegalTermsVersions,
   CORPORATE_LEGAL_SLUG_ONBOARDING,
   PARTNER_LEGAL_SLUG_ONBOARDING,
+  isBuiltinOnboardingDocumentSlug,
   previewPartnerLegalTermsRender,
   publishPartnerLegalTerms,
 } from '../api/admin.js';
@@ -605,10 +606,8 @@ export default function DocumentsPage() {
       BUILTIN_LEGAL_DOCUMENT_TYPES.find((row) => row.slug === routeSlug) ?? {
         slug: routeSlug,
         label: routeSlug,
-        builtIn:
-          routeSlug === PARTNER_LEGAL_SLUG_ONBOARDING || routeSlug === CORPORATE_LEGAL_SLUG_ONBOARDING,
-        usedInOnboarding:
-          routeSlug === PARTNER_LEGAL_SLUG_ONBOARDING || routeSlug === CORPORATE_LEGAL_SLUG_ONBOARDING,
+        builtIn: isBuiltinOnboardingDocumentSlug(routeSlug),
+        usedInOnboarding: isBuiltinOnboardingDocumentSlug(routeSlug),
       };
     return (
       <DocumentEditor

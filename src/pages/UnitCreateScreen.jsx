@@ -7,6 +7,7 @@ import { UnitAddressFields } from '../components/UnitAddressFields.jsx';
 import { UnitWeeklyHoursFields } from '../components/UnitWeeklyHoursFields.jsx';
 import { emptyUnitAddress } from '../utils/address.js';
 import { defaultWeeklySchedule } from '../utils/weeklySchedule.js';
+import { partnerVerticalCopy } from '../utils/partnerVerticalCopy.js';
 
 const emptyForm = {
   unitName: '',
@@ -16,6 +17,7 @@ const emptyForm = {
 };
 
 export function UnitCreateScreen({ network, onBack, onCreated }) {
+  const copy = partnerVerticalCopy(network?.movlyVertical);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -43,27 +45,27 @@ export function UnitCreateScreen({ network, onBack, onCreated }) {
         breadcrumbs={[
           { label: 'Parceiros', onClick: onBack.toList },
           { label: network.name, onClick: onBack.toNetwork },
-          { label: 'Nova unidade' },
+          { label: copy.unitCreateBreadcrumb },
         ]}
-        title="Adicionar unidade"
-        subtitle={`Rede ${network.name}`}
+        title={copy.unitCreateTitle}
+        subtitle={copy.unitCreateSubtitle(network.name)}
       />
 
       <CrudAlerts error={error} />
 
       <section className="panel">
         <div className="panel-header">
-          <h2>Dados da unidade</h2>
+          <h2>{copy.unitDataPanel}</h2>
         </div>
         <div className="panel-body">
           <form className="form-grid" onSubmit={onSubmit}>
             <label>
-              <span>Nome da unidade</span>
+              <span>{copy.unitNameLabel}</span>
               <input
                 className="input"
                 value={form.unitName}
                 onChange={(e) => setForm({ ...form, unitName: e.target.value })}
-                placeholder="Unidade Portão"
+                placeholder={copy.unitNamePlaceholder}
                 autoFocus
                 required
               />

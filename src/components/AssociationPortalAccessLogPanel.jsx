@@ -142,7 +142,7 @@ export function AssociationPortalAccessLogPanel({ associationId }) {
               </button>
             </>
           ) : null}
-          <button type="button" className="btn-secondary btn-sm" disabled={loading} onClick={load}>
+          <button type="button" className="btn-secondary" disabled={loading} onClick={load}>
             Atualizar
           </button>
         </div>

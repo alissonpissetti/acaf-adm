@@ -1,0 +1,13 @@
+---
+description: Textos de interface do admin Movly — não usar marca ACAF
+globs: src/**/*.{jsx,js,tsx,ts,css}
+alwaysApply: false
+---
+
+# Marca na interface
+
+O produto é **Movly**. Em cópias voltadas ao usuário (labels, ajudas, títulos, mensagens, tooltips, placeholders):
+
+- **Não** escrever "ACAF", "Acaf" ou "da ACAF" como nome do sistema ou do cliente.
+- Prefira: **associação**, **portal de associados**, **API de associados**, **sincronização**, **agrupador comercial**, **parceiro**.
+- Identificadores internos (`acafAssociate`, slugs, URLs legadas, nomes de repositório) podem permanecer; não expor como marca na UI.

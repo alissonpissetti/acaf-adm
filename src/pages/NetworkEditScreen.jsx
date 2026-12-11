@@ -9,10 +9,13 @@ import {
   uploadNetworkLogo,
   createPartnerOnboardingInvite,
   sendPartnerOnboardingInviteEmail,
+  createHealthClinicManagerInvite,
 } from '../api/admin.js';
+import { Link } from 'react-router-dom';
 import { CrudAlerts } from '../components/crud/CrudAlerts.jsx';
 import { CrudFormActions, CrudViewActions } from '../components/crud/CrudFormActions.jsx';
 import { CrudListShell } from '../components/crud/CrudListShell.jsx';
+import { NetworkIdentityFields } from '../components/NetworkIdentityFields.jsx';
 import { NetworkLogoField } from '../components/NetworkLogoField.jsx';
 import { NetworkContactFields } from '../components/NetworkContactFields.jsx';
 import { NetworkSocialFields } from '../components/NetworkSocialFields.jsx';
@@ -28,7 +31,10 @@ import { formatMobilePhoneInput, formatMobilePhoneDisplay, normalizeMobilePhone 
 import { appConfirm } from '../components/confirm/appConfirm.js';
 import { useFlashMessage } from '../components/flash/FlashMessageProvider.jsx';
 import { formatPercentPtBr, parseOptionalPercent } from '../utils/parsePercentInput.js';
+import { partnerContactsFromNetwork, payloadPartnerContacts } from '../utils/networkPartnerContacts.js';
 import { PayerMembershipFeesSection } from '../components/PayerMembershipFeesSection.jsx';
+import { partnerVerticalCopy } from '../utils/partnerVerticalCopy.js';
+import { ClinicProfessionalsPanel } from '../components/health/ClinicProfessionalsPanel.jsx';
 import '../styles/network-partner-invites.css';
 import '../styles/partner-edit.css';
 
@@ -55,7 +61,9 @@ function NetworkUnitsPanel({
   onDeleteUnit,
   onUnitsDetached,
   onSourceNetworkRemoved,
+  isHealthNetwork = false,
 }) {
+  const copy = partnerVerticalCopy(isHealthNetwork ? 'health' : 'fitness');
   const flash = useFlashMessage();
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [detachBusy, setDetachBusy] = useState(false);
@@ -180,11 +188,11 @@ function NetworkUnitsPanel({
   return (
     <section className="panel">
       <div className="panel-header">
-        <h2>Unidades da rede</h2>
+        <h2>{copy.unitsPanelTitle}</h2>
         <span className="panel-meta">{list.totalItems} registro(s)</span>
         {!readOnly && onAddUnit ? (
           <button type="button" className="btn-primary btn-sm" onClick={onAddUnit} disabled={busy}>
-            Adicionar unidade
+            {copy.addUnit}
           </button>
         ) : null}
       </div>
@@ -193,7 +201,7 @@ function NetworkUnitsPanel({
         loading={loading || busy}
         query={list.query}
         onQueryChange={list.onQueryChange}
-        searchPlaceholder="Buscar unidade por nome ou endereço"
+        searchPlaceholder={copy.unitsSearchPlaceholder}
         sortKey={list.sortKey}
         sortDirection={list.sortDirection}
         onSortChange={list.setSort}
@@ -218,12 +226,12 @@ function NetworkUnitsPanel({
                 onTogglePage: togglePage,
               }
         }
-        emptyMessage="Nenhuma unidade nesta rede. Clique em Adicionar unidade para começar."
+        emptyMessage={copy.unitsEmptyMessage}
         tableClassName="network-units-table"
         columns={[
           {
             key: 'unitName',
-            label: 'Unidade',
+            label: copy.unitColumnLabel,
             className: 'data-table-cell-wrap data-table-col-unit-name',
             render: (row) => <strong className="network-unit-name">{row.unitName}</strong>,
           },
@@ -259,7 +267,9 @@ function NetworkUnitsPanel({
             key: 'location',
             label: 'Localização',
             headerAbbr: 'Local',
-            headerHint: 'Cidade e bairro da unidade.',
+            headerHint: isHealthNetwork
+              ? 'Cidade e bairro do ponto.'
+              : 'Cidade e bairro da unidade.',
             className: 'data-table-cell-wrap data-table-col-unit-location',
             render: (row) => (
               <span className="network-unit-location">{formatUnitLocation(row)}</span>
@@ -273,22 +283,28 @@ function NetworkUnitsPanel({
             className: 'data-table-col-unit-hours',
             render: (row) => formatTodayHours(row),
           },
-          {
-            key: 'primaryMemberCount',
-            label: 'Academia principal',
-            headerAbbr: 'Principal',
-            headerHint: 'Alunos do app com esta unidade como academia principal.',
-            className: 'data-table-cell-numeric data-table-col-unit-primary',
-            render: (row) => (
-              <span className="badge badge-muted" title="Usuários do app com esta unidade como principal">
-                {row.primaryMemberCount ?? 0}
-              </span>
-            ),
-          },
+          ...(!isHealthNetwork
+            ? [
+                {
+                  key: 'primaryMemberCount',
+                  label: 'Academia principal',
+                  headerAbbr: 'Principal',
+                  headerHint: 'Alunos do app com esta unidade como academia principal.',
+                  className: 'data-table-cell-numeric data-table-col-unit-primary',
+                  render: (row) => (
+                    <span className="badge badge-muted" title="Usuários do app com esta unidade como principal">
+                      {row.primaryMemberCount ?? 0}
+                    </span>
+                  ),
+                },
+              ]
+            : []),
           {
             key: 'dailyPassActive',
-            label: 'Diária',
-            headerHint: 'Diária ativa ou inativa nesta unidade.',
+            label: isHealthNetwork ? 'Consulta' : 'Diária',
+            headerHint: isHealthNetwork
+              ? 'Diária/consulta ativa ou inativa neste ponto.'
+              : 'Diária ativa ou inativa nesta unidade.',
             className: 'data-table-col-unit-daily',
             render: (row) => (
               <span className={`badge ${row.dailyPassActive ? 'badge-success' : 'badge-muted'}`}>
@@ -359,6 +375,7 @@ export function NetworkEditScreen({
   const [units, setUnits] = useState([]);
   const [unitsLoading, setUnitsLoading] = useState(true);
   const [networkName, setNetworkName] = useState(network.name);
+  const [movlyVertical, setMovlyVertical] = useState(network.movlyVertical === 'health' ? 'health' : 'fitness');
   const [social, setSocial] = useState(networkSocialFromNetwork(network));
   const [logoUrl, setLogoUrl] = useState(network.logoUrl ?? null);
   const [logoFile, setLogoFile] = useState(null);
@@ -368,8 +385,10 @@ export function NetworkEditScreen({
   const [busy, setBusy] = useState(false);
   const [onboardingLink, setOnboardingLink] = useState(network.partnerInviteLinks?.onboarding ?? null);
   const [teamLink, setTeamLink] = useState(network.partnerInviteLinks?.team ?? null);
+  const [clinicManagerLink, setClinicManagerLink] = useState(null);
   const [onboardingLinkBusy, setOnboardingLinkBusy] = useState(false);
   const [teamLinkBusy, setTeamLinkBusy] = useState(false);
+  const [clinicManagerLinkBusy, setClinicManagerLinkBusy] = useState(false);
   const [onboardingEmailBusy, setOnboardingEmailBusy] = useState(false);
   const [partnerEmailFeedback, setPartnerEmailFeedback] = useState(null);
   const [partnerContactName, setPartnerContactName] = useState(network.partnerContactName ?? '');
@@ -378,16 +397,29 @@ export function NetworkEditScreen({
     const raw = network.partnerContactPhone || network.social?.whatsapp;
     return raw ? formatMobilePhoneDisplay(raw) : '';
   });
-  const [platformDefaults, setPlatformDefaults] = useState({ connectFeePercent: 20, dailyFeePercent: 20 });
+  const [partnerContacts, setPartnerContacts] = useState(() => partnerContactsFromNetwork(network));
+  const [platformDefaults, setPlatformDefaults] = useState({
+    connectFeePercent: 20,
+    dailyFeePercent: 20,
+    healthFeePercent: 20,
+  });
   const [connectOverrideInput, setConnectOverrideInput] = useState('');
   const [dailyOverrideInput, setDailyOverrideInput] = useState('');
-  const unitCountLabel = useMemo(() => `${units.length} unidade(s)`, [units.length]);
+  const isHealthNetwork = movlyVertical === 'health';
+  const copy = useMemo(() => partnerVerticalCopy(movlyVertical), [movlyVertical]);
+  const unitCountLabel = useMemo(() => copy.unitsCount(units.length), [copy, units.length]);
   const hasPartnerAccess = Boolean(
     network.hasPartnerUser ?? (Number(network.partnerUserCount) > 0),
   );
   const inviteSentToday = Boolean(network.onboardingInviteEmailSentToday);
   const inviteActionsLocked =
-    busy || onboardingLinkBusy || teamLinkBusy || onboardingEmailBusy || unitsLoading || units.length === 0;
+    busy ||
+    onboardingLinkBusy ||
+    teamLinkBusy ||
+    clinicManagerLinkBusy ||
+    onboardingEmailBusy ||
+    unitsLoading ||
+    (!isHealthNetwork && units.length === 0);
 
   const loadUnits = () => {
     setUnitsLoading(true);
@@ -401,10 +433,12 @@ export function NetworkEditScreen({
    * senão um load() com o mesmo id desfazia "Remover logo" antes de salvar. */
   useEffect(() => {
     setNetworkName(network.name);
+    setMovlyVertical(network.movlyVertical === 'health' ? 'health' : 'fitness');
     setPartnerContactName(network.partnerContactName ?? '');
     setPartnerContactEmail(network.partnerContactEmail ?? '');
     const phoneRaw = network.partnerContactPhone || network.social?.whatsapp;
     setPartnerContactPhoneDisplay(phoneRaw ? formatMobilePhoneDisplay(phoneRaw) : '');
+    setPartnerContacts(partnerContactsFromNetwork(network));
     setSocial(networkSocialFromNetwork(network));
     setConnectOverrideInput(
       network.connectFeePercentOverride != null ? String(network.connectFeePercentOverride) : '',
@@ -437,7 +471,7 @@ export function NetworkEditScreen({
     ev.preventDefault();
     if (readOnly) return;
     if (!networkName.trim()) {
-      setError('Informe o nome comercial da rede.');
+      setError(copy.saveNameRequired);
       setCadastralExpanded(true);
       return;
     }
@@ -445,11 +479,20 @@ export function NetworkEditScreen({
     setError('');
     setMessage('');
     try {
-      const connectParsed = parseOptionalPercent(connectOverrideInput);
       const dailyParsed = parseOptionalPercent(dailyOverrideInput);
-      if (connectParsed === undefined || dailyParsed === undefined) {
+      let connectParsed;
+      if (!isHealthNetwork) {
+        connectParsed = parseOptionalPercent(connectOverrideInput);
+        if (connectParsed === undefined || dailyParsed === undefined) {
+          setError(
+            'Informe percentuais válidos (0–100), com vírgula ou ponto nas decimais, ou deixe em branco para herdar o padrão global.',
+          );
+          setBusy(false);
+          return;
+        }
+      } else if (dailyParsed === undefined) {
         setError(
-          'Informe percentuais válidos (0–100), com vírgula ou ponto nas decimais, ou deixe em branco para herdar o padrão global.',
+          'Informe um percentual válido (0–100), com vírgula ou ponto nas decimais, ou deixe em branco para usar o padrão global de Saúde.',
         );
         setBusy(false);
         return;
@@ -459,15 +502,21 @@ export function NetworkEditScreen({
         : null;
       const patch = {
         name: networkName,
+        movlyVertical,
         social: {
           ...social,
           whatsapp: partnerContactPhoneDisplay.trim() || social.whatsapp?.trim() || '',
         },
-        connectFeePercentOverride: connectParsed,
-        dailyFeePercentOverride: dailyParsed,
+        ...(isHealthNetwork
+          ? { dailyFeePercentOverride: dailyParsed }
+          : {
+              connectFeePercentOverride: connectParsed,
+              dailyFeePercentOverride: dailyParsed,
+            }),
         partnerContactName: partnerContactName.trim() ? partnerContactName.trim() : null,
         partnerContactEmail: partnerContactEmail.trim() ? partnerContactEmail.trim() : null,
         partnerContactPhone: phoneNormalized,
+        partnerContacts: payloadPartnerContacts(partnerContacts),
       };
       if (logoRemovePending && !logoFile) {
         patch.logoUrl = null;
@@ -480,6 +529,7 @@ export function NetworkEditScreen({
       setLogoRemovePending(false);
       setLogoUrl(next.logoUrl ?? null);
       setSocial(networkSocialFromNetwork(next));
+      setPartnerContacts(partnerContactsFromNetwork(next));
       setMessage('Rede atualizada.');
       onUpdated?.();
     } catch (err) {
@@ -572,6 +622,29 @@ export function NetworkEditScreen({
     }
   };
 
+  const generateClinicManagerInvite = async () => {
+    setClinicManagerLinkBusy(true);
+    setError('');
+    try {
+      const res = await createHealthClinicManagerInvite(network.id);
+      setClinicManagerLink({
+        inviteUrl: res.inviteUrl ?? '',
+        expiresAt: res.expiresAt ?? '',
+        inviteKind: res.inviteKind ?? 'health_clinic_manager',
+        used: false,
+        expired: false,
+      });
+      flash.success(
+        `Link do gestor gerado (válido até ${new Date(res.expiresAt).toLocaleString('pt-BR')}).`,
+        8000,
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setClinicManagerLinkBusy(false);
+    }
+  };
+
   const generatePartnerInviteLink = async (kind) => {
     const setBusyFlag = kind === 'team' ? setTeamLinkBusy : setOnboardingLinkBusy;
     setBusyFlag(true);
@@ -604,7 +677,7 @@ export function NetworkEditScreen({
         : '…';
   const dailyEffectiveLabel =
     String(dailyOverrideInput ?? '').trim() === ''
-      ? formatPercentPtBr(platformDefaults.dailyFeePercent)
+      ? formatPercentPtBr(isHealthNetwork ? platformDefaults.healthFeePercent : platformDefaults.dailyFeePercent)
       : dailyPreview !== undefined
         ? formatPercentPtBr(dailyPreview)
         : '…';
@@ -627,7 +700,7 @@ export function NetworkEditScreen({
     <div className="page-stack">
       <PageHeader
         breadcrumbs={[{ label: 'Parceiros', onClick: onBack }, { label: networkName }]}
-        title={readOnly ? networkName : 'Editar rede'}
+        title={readOnly ? networkName : copy.editPageTitle}
         subtitle={`${unitCountLabel}${readOnly ? ' · somente leitura' : ''}`}
       />
 
@@ -635,8 +708,11 @@ export function NetworkEditScreen({
 
       <section className="panel">
         <div className="panel-header">
-          <h2>Dados da rede</h2>
+          <h2>{copy.dataPanelTitle}</h2>
           <div className="panel-header-actions">
+            <span className={`badge ${movlyVertical === 'health' ? 'badge-success' : 'badge-muted'}`}>
+              {copy.badge}
+            </span>
             <span className={`badge ${hasPartnerAccess ? 'badge-success' : 'badge-muted'}`}>
               Portal parceiro {hasPartnerAccess ? 'ativo' : 'pendente'}
             </span>
@@ -646,38 +722,33 @@ export function NetworkEditScreen({
           <form className="form-grid partner-network-form-standard" onSubmit={saveNetwork}>
             <section className="form-section field-span-full">
               <h3 className="form-section-title">Identidade</h3>
-              <div className="partner-create-identity">
-                <NetworkLogoField
-                  value={logoUrl}
-                  onChange={(file) => {
-                    setLogoFile(file);
-                    if (file) setLogoRemovePending(false);
-                  }}
-                  onRemoveLogo={
-                    readOnly
-                      ? undefined
-                      : () => {
-                          setLogoRemovePending(true);
-                          setLogoUrl(null);
-                          setLogoFile(null);
-                        }
-                  }
-                  disabled={busy || readOnly}
-                />
-                <div className="partner-create-identity-fields">
-                  <label>
-                    <span>Nome comercial</span>
-                    <input
-                      className="input"
-                      value={networkName}
-                      onChange={(e) => setNetworkName(e.target.value)}
-                      placeholder="Ex.: Academia H2O"
-                      required
-                      disabled={readOnly}
-                    />
-                  </label>
-                </div>
-              </div>
+              <NetworkIdentityFields
+                networkName={networkName}
+                onNetworkNameChange={setNetworkName}
+                movlyVertical={movlyVertical}
+                onMovlyVerticalChange={(v) => setMovlyVertical(v === 'health' ? 'health' : 'fitness')}
+                nameLabel={copy.nameCommercial}
+                disabled={busy || readOnly}
+                logoSlot={
+                  <NetworkLogoField
+                    value={logoUrl}
+                    onChange={(file) => {
+                      setLogoFile(file);
+                      if (file) setLogoRemovePending(false);
+                    }}
+                    onRemoveLogo={
+                      readOnly
+                        ? undefined
+                        : () => {
+                            setLogoRemovePending(true);
+                            setLogoUrl(null);
+                            setLogoFile(null);
+                          }
+                    }
+                    disabled={busy || readOnly}
+                  />
+                }
+              />
             </section>
 
             <NetworkContactFields
@@ -688,64 +759,83 @@ export function NetworkEditScreen({
               onEmailChange={setPartnerContactEmail}
               onPhoneChange={setPartnerContactPhoneDisplay}
               commercialOwnerName={network.commercialOwnerName ?? null}
+              partnerContacts={partnerContacts}
+              onPartnerContactsChange={setPartnerContacts}
               disabled={readOnly || busy}
             />
 
             <NetworkSocialFields value={social} onChange={setSocial} disabled={busy || readOnly} />
 
             <section className="form-section field-span-full network-platform-fees">
-              <h3 className="form-section-title">Taxa da plataforma (rede)</h3>
+              <h3 className="form-section-title">
+                Taxa da plataforma ({copy.feeScopeNoun})
+              </h3>
               <div className="network-platform-fees-layout">
-                <p className="network-platform-fees-intro muted">
-                  Ajuste por <strong>cliente (rede)</strong>: valores valem para todas as unidades deste parceiro, salvo
-                  quando a própria unidade definir um valor próprio. Padrão global em{' '}
-                  <strong>Sistema → Configurações</strong>: planos {formatPercentPtBr(platformDefaults.connectFeePercent)}{' '}
-                  · diárias {formatPercentPtBr(platformDefaults.dailyFeePercent)}. Deixe os campos em branco para{' '}
-                  <strong>herdar</strong> esse padrão; use vírgula ou ponto nas decimais (ex.: 22,01).
-                </p>
+                {isHealthNetwork ? (
+                  <p className="network-platform-fees-intro muted">
+                    {copy.healthFeeIntro} Padrão atual:{' '}
+                    <strong>{formatPercentPtBr(platformDefaults.healthFeePercent)}</strong>.
+                  </p>
+                ) : (
+                  <p className="network-platform-fees-intro muted">
+                    {copy.feeIntro} Padrão global em <strong>Sistema → Configurações</strong>
+                    : planos {formatPercentPtBr(platformDefaults.connectFeePercent)} · diárias{' '}
+                    {formatPercentPtBr(platformDefaults.dailyFeePercent)}
+                    . Deixe os campos em branco para <strong>herdar</strong> esse padrão; use vírgula ou ponto nas
+                    decimais (ex.: 22,01).
+                  </p>
+                )}
                 <div className="network-platform-fees-cards">
-                  <div className="network-platform-fee-card">
-                    <div className="network-platform-fee-card-head">
-                      <span className="network-platform-fee-card-title">Planos de assinatura</span>
-                      <span
-                        className={`network-platform-fee-badge ${
-                          String(connectOverrideInput).trim() ? 'network-platform-fee-badge--fixed' : ''
-                        }`}
-                      >
-                        {String(connectOverrideInput).trim() ? 'Fixado na rede' : 'Herdando global'}
-                      </span>
+                  {!isHealthNetwork ? (
+                    <div className="network-platform-fee-card">
+                      <div className="network-platform-fee-card-head">
+                        <span className="network-platform-fee-card-title">Planos de assinatura</span>
+                        <span
+                          className={`network-platform-fee-badge ${
+                            String(connectOverrideInput).trim() ? 'network-platform-fee-badge--fixed' : ''
+                          }`}
+                        >
+                          {String(connectOverrideInput).trim() ? copy.feeFixedBadge : 'Herdando global'}
+                        </span>
+                      </div>
+                      <p className="network-platform-fee-effective muted">
+                        {copy.feeEffectivePrefix}: <strong>{connectEffectiveLabel}</strong>
+                      </p>
+                      <label className="network-platform-fee-field">
+                        <span>Percentual personalizado (opcional)</span>
+                        <input
+                          className="input"
+                          type="text"
+                          inputMode="decimal"
+                          autoComplete="off"
+                          spellCheck={false}
+                          placeholder={`Padrão ${formatPercentPtBr(platformDefaults.connectFeePercent)}`}
+                          value={connectOverrideInput}
+                          onChange={(e) => setConnectOverrideInput(e.target.value)}
+                          disabled={readOnly || busy}
+                        />
+                      </label>
                     </div>
-                    <p className="network-platform-fee-effective muted">
-                      Efeito nesta rede: <strong>{connectEffectiveLabel}</strong>
-                    </p>
-                    <label className="network-platform-fee-field">
-                      <span>Percentual personalizado (opcional)</span>
-                      <input
-                        className="input"
-                        type="text"
-                        inputMode="decimal"
-                        autoComplete="off"
-                        spellCheck={false}
-                        placeholder={`Padrão ${formatPercentPtBr(platformDefaults.connectFeePercent)}`}
-                        value={connectOverrideInput}
-                        onChange={(e) => setConnectOverrideInput(e.target.value)}
-                        disabled={readOnly || busy}
-                      />
-                    </label>
-                  </div>
+                  ) : null}
                   <div className="network-platform-fee-card">
                     <div className="network-platform-fee-card-head">
-                      <span className="network-platform-fee-card-title">Diárias avulsas</span>
+                      <span className="network-platform-fee-card-title">
+                        {isHealthNetwork ? 'Taxa de repasse (Saúde)' : copy.dailyFeeTitle}
+                      </span>
                       <span
                         className={`network-platform-fee-badge ${
                           String(dailyOverrideInput).trim() ? 'network-platform-fee-badge--fixed' : ''
                         }`}
                       >
-                        {String(dailyOverrideInput).trim() ? 'Fixado na rede' : 'Herdando global'}
+                        {String(dailyOverrideInput).trim()
+                          ? copy.feeFixedBadge
+                          : isHealthNetwork
+                            ? 'Herdando global Saúde'
+                            : 'Herdando global'}
                       </span>
                     </div>
                     <p className="network-platform-fee-effective muted">
-                      Efeito nesta rede: <strong>{dailyEffectiveLabel}</strong>
+                      {copy.feeEffectivePrefix}: <strong>{dailyEffectiveLabel}</strong>
                     </p>
                     <label className="network-platform-fee-field">
                       <span>Percentual personalizado (opcional)</span>
@@ -755,29 +845,49 @@ export function NetworkEditScreen({
                         inputMode="decimal"
                         autoComplete="off"
                         spellCheck={false}
-                        placeholder={`Padrão ${formatPercentPtBr(platformDefaults.dailyFeePercent)}`}
+                        placeholder={`Padrão ${formatPercentPtBr(
+                          isHealthNetwork ? platformDefaults.healthFeePercent : platformDefaults.dailyFeePercent,
+                        )}`}
                         value={dailyOverrideInput}
                         onChange={(e) => setDailyOverrideInput(e.target.value)}
                         disabled={readOnly || busy}
                       />
                     </label>
+                    {isHealthNetwork ? (
+                      <p className="muted unit-tab-help" style={{ margin: 0 }}>
+                        Padrão global em{' '}
+                        <Link to="/m/sistema/configuracoes?id=healthFeePercent&mode=edit">
+                          Sistema → Configurações
+                        </Link>
+                        .
+                      </p>
+                    ) : null}
                   </div>
                 </div>
               </div>
             </section>
 
             <section className="form-section field-span-full network-partner-invites-section">
-              <h3 className="form-section-title">Links do portal do parceiro</h3>
-              <p className="muted network-partner-invites-lead">
-                Links fixos (14 dias). E-mail de boas-vindas ou convite de equipe: até 1 envio automático por dia;{' '}
-                {inviteSentToday ? (
-                  <strong>já enviado hoje</strong>
-                ) : (
-                  'ainda não enviado hoje'
-                )}
-                {' — '}
-                reenvio pede confirmação.
-              </p>
+              <h3 className="form-section-title">{copy.portalInvitesTitle}</h3>
+              {isHealthNetwork ? (
+                <p className="muted network-partner-invites-lead">
+                  O <strong>gestor da clínica</strong> cadastra profissionais no portal. Profissionais autônomos: use o
+                  botão <strong>Convite profissional autônomo</strong> na listagem Parceiros (filtro Saúde).
+                  Especialidades do app em{' '}
+                  <Link to="/m/operacao/especialidades">Especialidades</Link>.
+                </p>
+              ) : (
+                <p className="muted network-partner-invites-lead">
+                  Links fixos (14 dias). E-mail de boas-vindas ou convite de equipe: até 1 envio automático por dia;{' '}
+                  {inviteSentToday ? (
+                    <strong>já enviado hoje</strong>
+                  ) : (
+                    'ainda não enviado hoje'
+                  )}
+                  {' — '}
+                  reenvio pede confirmação.
+                </p>
+              )}
               {partnerEmailFeedback ? (
                 <p
                   className={`network-partner-invite-feedback network-partner-invite-feedback--${partnerEmailFeedback.kind}`}
@@ -789,6 +899,40 @@ export function NetworkEditScreen({
               ) : null}
 
               <div className="network-partner-invites-grid">
+                {isHealthNetwork ? (
+                  <div className="network-partner-invite-block">
+                    <div className="network-partner-invite-block-head">
+                      <div className="network-partner-invite-block-head-text">
+                        <h4 className="network-partner-invite-block-title">Gestor da clínica</h4>
+                        <p className="muted network-partner-invite-block-lead">
+                          Primeiro acesso da clínica — equipe, profissionais e agenda consolidada.
+                        </p>
+                      </div>
+                      <div className="network-partner-invite-block-actions">
+                        <button
+                          type="button"
+                          className="btn-primary btn-sm"
+                          disabled={inviteActionsLocked}
+                          onClick={() => void generateClinicManagerInvite()}
+                        >
+                          {clinicManagerLinkBusy
+                            ? 'Gerando…'
+                            : clinicManagerLink?.inviteUrl
+                              ? 'Exibir link'
+                              : 'Gerar link'}
+                        </button>
+                      </div>
+                    </div>
+                    {clinicManagerLink?.inviteUrl ? (
+                      <PartnerInviteLinkRow
+                        linkMeta={clinicManagerLink}
+                        onCopy={() => void copyInviteUrl(clinicManagerLink.inviteUrl)}
+                      />
+                    ) : null}
+                  </div>
+                ) : null}
+                {!isHealthNetwork ? (
+                <>
                 <div className="network-partner-invite-block">
                   <div className="network-partner-invite-block-head">
                     <div className="network-partner-invite-block-head-text">
@@ -875,11 +1019,20 @@ export function NetworkEditScreen({
                     <PartnerInviteLinkRow linkMeta={teamLink} onCopy={() => void copyInviteUrl(teamLink.inviteUrl)} />
                   ) : null}
                 </div>
+                </>
+                ) : null}
               </div>
 
-              {!unitsLoading && units.length === 0 ? (
+              {!isHealthNetwork && !unitsLoading && units.length === 0 ? (
                 <p className="muted" style={{ marginBottom: 0 }}>
                   Cadastre ao menos uma unidade para habilitar os convites.
+                </p>
+              ) : null}
+              {isHealthNetwork ? (
+                <p className="muted" style={{ marginBottom: 0 }}>
+                  Cadastre o <strong>gestor da clínica</strong> com o convite acima; os{' '}
+                  <strong>profissionais que atendem</strong> ficam na lista abaixo (agenda, login e consultas no
+                  app).
                 </p>
               ) : null}
             </section>
@@ -902,18 +1055,29 @@ export function NetworkEditScreen({
         </div>
       </section>
 
-      <NetworkUnitsPanel
-        networkId={network.id}
-        units={units}
-        loading={unitsLoading}
-        readOnly={readOnly}
-        busy={busy}
-        onAddUnit={onAddUnit}
-        onEditUnit={onEditUnit}
-        onDeleteUnit={removeUnit}
-        onUnitsDetached={handleUnitsDetached}
-        onSourceNetworkRemoved={onDeleted}
-      />
+      {isHealthNetwork ? (
+        <ClinicProfessionalsPanel
+          networkId={network.id}
+          readOnly={readOnly}
+          busy={busy}
+          onOpenAgenda={onEditUnit}
+          onProfessionalsChanged={loadUnits}
+        />
+      ) : (
+        <NetworkUnitsPanel
+          networkId={network.id}
+          units={units}
+          loading={unitsLoading}
+          readOnly={readOnly}
+          busy={busy}
+          isHealthNetwork={false}
+          onAddUnit={onAddUnit}
+          onEditUnit={onEditUnit}
+          onDeleteUnit={removeUnit}
+          onUnitsDetached={handleUnitsDetached}
+          onSourceNetworkRemoved={onDeleted}
+        />
+      )}
 
       <PayerMembershipFeesSection payerKind="partner" payerId={network.id} />
     </div>

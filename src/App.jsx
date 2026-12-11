@@ -35,6 +35,7 @@ import {
   MarketingLandingPagesPage,
   SocialCalendarPage,
   ModalitiesPage,
+  SpecialtiesPage,
   ModulesPage,
   NetworkDetailRedirect,
   NetworksPage,
@@ -135,6 +136,14 @@ export default function App() {
                         element={
                           <Suspense fallback={<AdminRouteFallback />}>
                             <ModalitiesPage />
+                          </Suspense>
+                        }
+                      />
+                      <Route
+                        path="/m/operacao/especialidades"
+                        element={
+                          <Suspense fallback={<AdminRouteFallback />}>
+                            <SpecialtiesPage />
                           </Suspense>
                         }
                       />

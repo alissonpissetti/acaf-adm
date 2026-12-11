@@ -6,6 +6,7 @@ export const LIST_PREFERENCE_KEYS = {
   networks: 'operacao.redes',
   networkUnits: 'operacao.rede.unidades',
   modalities: 'operacao.modalidades',
+  specialties: 'operacao.especialidades',
   connectPlans: 'operacao.planos-connect',
   commercialFunnels: 'comercial.funis',
   marketingCampaigns: 'marketing.campanhas',
@@ -57,6 +58,7 @@ function normalizeSuppressedIds(value) {
 }
 
 const NETWORKS_PARTNER_ACCESS = new Set(['all', 'with_access', 'without_access', 'invite_pending']);
+const NETWORKS_MOVLY_VERTICAL = new Set(['wellness', 'health']);
 
 function normalizeNetworksPage(value) {
   if (!value || typeof value !== 'object') return undefined;
@@ -65,7 +67,10 @@ function normalizeNetworksPage(value) {
     : 'all';
   const mapCity = typeof value.mapCity === 'string' ? value.mapCity : '';
   const mapLayerMode = value.mapLayerMode === 'networks' ? 'networks' : 'units';
-  return { partnerAccess, mapCity, mapLayerMode };
+  const movlyVertical = NETWORKS_MOVLY_VERTICAL.has(value.movlyVertical)
+    ? value.movlyVertical
+    : 'wellness';
+  return { partnerAccess, mapCity, mapLayerMode, movlyVertical };
 }
 
 export function loadListPreferences(storageKey) {

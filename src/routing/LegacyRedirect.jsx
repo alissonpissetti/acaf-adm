@@ -4,6 +4,8 @@ const LEGACY_ROUTES = {
   '/': '/m/operacao/dashboard',
   '/networks': '/m/operacao/redes',
   '/modalities': '/m/operacao/modalidades',
+  '/specialties': '/m/operacao/especialidades',
+  '/especialidades': '/m/operacao/especialidades',
   '/connect': '/m/operacao/planos',
   '/users': '/m/operacao/usuarios',
   '/companies': '/m/corporativo/empresas',

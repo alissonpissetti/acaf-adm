@@ -1,20 +1,128 @@
 /* Parceiro — complementos alinhados ao painel padrão do admin */
 
-.partner-create-identity {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 1rem 1.25rem;
-}
-
-.partner-create-identity-fields {
-  flex: 1;
-  min-width: min(100%, 16rem);
-}
-
-.partner-create-identity-fields label {
+/* Identidade da rede — nome e vertical primeiro; logo à direita no desktop */
+.network-identity-block {
   display: grid;
-  gap: 0.35rem;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.network-identity-primary {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.network-identity-name {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.network-identity-name .input {
+  font-size: 1rem;
+}
+
+.network-identity-vertical-field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.network-identity-vertical-field legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--foreground-secondary, #475569);
+}
+
+.network-identity-vertical-toggle {
+  display: inline-flex;
+  width: 100%;
+  max-width: 22rem;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface, #fff);
+}
+
+.network-identity-vertical-toggle .btn-ghost {
+  flex: 1 1 0;
+  justify-content: center;
+  border: none;
+  border-radius: 0;
+  min-height: 2.5rem;
+  font-weight: 600;
+}
+
+.network-identity-vertical-toggle .btn-ghost + .btn-ghost {
+  border-left: 1px solid var(--border, #e2e8f0);
+}
+
+.network-identity-vertical-toggle .btn-ghost.is-active {
+  background: var(--accent-soft, #ede9fe);
+  color: var(--accent, #5b21b6);
+}
+
+.network-identity-vertical-hint {
+  margin: 0.65rem 0 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--border, #e2e8f0);
+  background: var(--surface-muted, #f8fafc);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--foreground-secondary, #475569);
+}
+
+.network-identity-vertical-hint strong {
+  color: var(--foreground, #0f172a);
+  font-weight: 600;
+}
+
+.network-identity-logo {
+  min-width: 0;
+}
+
+.network-identity-logo .file-upload-field {
+  margin: 0;
+}
+
+.network-identity-logo .logo-field {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+.network-identity-logo .logo-field-preview--main {
+  align-self: center;
+}
+
+@media (min-width: 768px) {
+  .network-identity-block {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 260px);
+    gap: 1.5rem 2rem;
+  }
+
+  .network-identity-logo {
+    padding-left: 1.5rem;
+    border-left: 1px solid var(--border, #e2e8f0);
+  }
+
+  .network-identity-logo .logo-field-preview--main {
+    width: 10rem;
+    height: auto;
+    aspect-ratio: 1;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 767px) {
+  .network-identity-logo {
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border, #e2e8f0);
+  }
 }
 
 /* Formulário da rede: seções em largura total; campos em colunas no desktop */
@@ -56,4 +164,97 @@
   .partner-network-form-standard .network-social-panel .form-grid-inner .field-span-full {
     grid-column: 1 / -1;
   }
+}
+
+.clinic-professionals-panel .panel-header {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.clinic-professionals-panel-lead {
+  margin: 0.35rem 0 0;
+  font-size: 0.8125rem;
+  max-width: 36rem;
+}
+
+.clinic-professionals-add-form {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.clinic-professionals-form-intro {
+  margin: 0 0 1rem;
+  font-size: 0.8125rem;
+  max-width: 42rem;
+}
+
+.clinic-professionals-add-grid {
+  align-items: start;
+}
+
+.data-table.clinic-professionals-table {
+  min-width: 44rem;
+  table-layout: auto;
+}
+
+.data-table.clinic-professionals-table th.data-table-col-prof-name,
+.data-table.clinic-professionals-table td.data-table-col-prof-name {
+  min-width: 7rem;
+  max-width: 14rem;
+}
+
+.data-table.clinic-professionals-table .clinic-professional-name {
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.data-table.clinic-professionals-table th.data-table-col-prof-specs,
+.data-table.clinic-professionals-table td.data-table-col-prof-specs {
+  min-width: 6.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.data-table.clinic-professionals-table th.data-table-col-status,
+.data-table.clinic-professionals-table td.data-table-col-status,
+.data-table.clinic-professionals-table th.data-table-col-portal,
+.data-table.clinic-professionals-table td.data-table-col-portal,
+.data-table.clinic-professionals-table th.data-table-col-app,
+.data-table.clinic-professionals-table td.data-table-col-app {
+  width: 5.75rem;
+  min-width: 5.75rem;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.data-table.clinic-professionals-table th.data-table-col-price,
+.data-table.clinic-professionals-table td.data-table-col-price {
+  width: 5.75rem;
+  min-width: 5.75rem;
+  text-align: right;
+  white-space: nowrap;
+  padding-right: 0.75rem;
+}
+
+.data-table.clinic-professionals-table th.col-actions,
+.data-table.clinic-professionals-table td.col-actions,
+.data-table.clinic-professionals-table th.table-actions,
+.data-table.clinic-professionals-table td.table-actions {
+  width: auto;
+  min-width: 7.5rem;
+  max-width: none;
+  padding-left: 0.75rem;
+}
+
+.data-table.clinic-professionals-table .badge {
+  text-transform: none;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  padding: 0.2rem 0.5rem;
+  white-space: nowrap;
+}
+
+.clinic-professionals-panel .table-wrap-responsive {
+  overflow-x: auto;
 }

@@ -929,7 +929,7 @@ function LeadModal({
             {!isCreate && canManage && !lead?.converted && lead?.stageOutcome !== 'lost' ? (
               <button
                 type="button"
-                className="commercial-btn-outline"
+                className="btn-secondary"
                 disabled={converting || busy}
                 onClick={onConvert}
               >

@@ -17,12 +17,31 @@ select.input {
 input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden']):not([type='color']):not([type='submit']):not([type='button']):not([type='reset']),
 select,
 textarea {
+  box-sizing: border-box;
+  min-height: var(--form-control-min-height);
   font-family: var(--font-body);
   font-size: var(--form-control-size);
   font-weight: 400;
   line-height: var(--form-control-line);
   letter-spacing: 0.01em;
   color: var(--foreground);
+}
+
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.25rem;
+  background-color: var(--surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 1rem;
+  cursor: pointer;
+}
+
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
 }
 
 input::placeholder,
@@ -124,4 +143,25 @@ label:not(.cronograma-checkbox):not(.cronograma-task-hide-activity) > span:first
 .support-modal-body textarea {
   font-size: var(--form-control-size);
   line-height: var(--form-control-line);
+}
+
+/* Endereço — CEP/UF na mesma linha, sem herdar grid de 3 colunas do formulário pai */
+.form-grid.form-grid-address {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+  align-items: start;
+}
+
+@media (min-width: 1200px) {
+  .form-grid.form-grid-address {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
+  }
+}
+
+.form-grid-address > .address-field-logradouro,
+.form-grid-address > label.address-field-logradouro {
+  grid-column: 1 / -1;
+}
+
+.form-grid-address > .address-field-logradouro.field-span-2 {
+  grid-column: 1 / -1;
 }

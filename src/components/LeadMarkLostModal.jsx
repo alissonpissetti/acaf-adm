@@ -119,7 +119,7 @@ export function LeadMarkLostModal({
         ) : null}
 
         <div className="commercial-mark-lost-actions">
-          <button type="button" className="btn-secondary" disabled={busy} onClick={onClose}>
+          <button type="button" className="btn-ghost" disabled={busy} onClick={onClose}>
             Cancelar
           </button>
           <button type="submit" className="btn-danger" disabled={busy}>

@@ -72,8 +72,8 @@ export function UnitAddressFields({
   };
 
   const fields = (
-    <div className="form-grid">
-      <label>
+    <div className="form-grid form-grid-address">
+      <label className="address-field-cep">
         <span>CEP</span>
         <input
           value={value.zip}
@@ -87,7 +87,7 @@ export function UnitAddressFields({
         {cepError ? <small className="error-text">{cepError}</small> : null}
       </label>
 
-      <label>
+      <label className="address-field-uf">
         <span>UF</span>
         <select
           value={value.state}
@@ -104,7 +104,7 @@ export function UnitAddressFields({
         </select>
       </label>
 
-      <label className="field-span-2">
+      <label className="field-span-2 address-field-logradouro">
         <span>Logradouro</span>
         <input
           value={value.address}

@@ -6,14 +6,20 @@ export function getAdminOverview() {
 
 /** Padrões globais de taxa (Sistema → Configurações). */
 export function getPlatformFeeDefaults() {
-  return getAdminOverview().then((o) => ({
-    connectFeePercent: o.connectFeePercent ?? 20,
-    dailyFeePercent: o.dailyFeePercent ?? o.connectFeePercent ?? 20,
+  return getConnectDomain().then((d) => ({
+    connectFeePercent: d.connectFeePercent ?? 20,
+    dailyFeePercent: d.dailyFeePercent ?? d.connectFeePercent ?? 20,
+    healthFeePercent: d.healthFeePercent ?? d.dailyFeePercent ?? d.connectFeePercent ?? 20,
   }));
 }
 
 export function getNetworks() {
   return fetchApi('/api/admin/networks');
+}
+
+/** Redes/unidades e profissionais (saúde) por vertical — KPIs da lista Parceiros. */
+export function getPartnersVerticalKpis() {
+  return fetchApi('/api/admin/partners/vertical-kpis');
 }
 
 export function createNetwork(payload) {
@@ -142,7 +148,20 @@ export function fetchAssociationPortalAccessLogs(associationId, { limit = 50, of
 }
 
 export const PARTNER_LEGAL_SLUG_ONBOARDING = 'partner_onboarding';
+export const HEALTH_PARTNER_LEGAL_SLUG_PROFESSIONAL = 'health_partner_professional';
+export const HEALTH_PARTNER_LEGAL_SLUG_CLINIC = 'health_partner_clinic';
 export const CORPORATE_LEGAL_SLUG_ONBOARDING = 'corporate_onboarding';
+
+const BUILTIN_ONBOARDING_DOCUMENT_SLUGS = new Set([
+  PARTNER_LEGAL_SLUG_ONBOARDING,
+  HEALTH_PARTNER_LEGAL_SLUG_PROFESSIONAL,
+  HEALTH_PARTNER_LEGAL_SLUG_CLINIC,
+  CORPORATE_LEGAL_SLUG_ONBOARDING,
+]);
+
+export function isBuiltinOnboardingDocumentSlug(slug) {
+  return BUILTIN_ONBOARDING_DOCUMENT_SLUGS.has(slug);
+}
 export const DOCUMENTS_VIEW_PERMISSION = 'operacao.termos-parceiro';
 export const DOCUMENTS_MANAGE_PERMISSION = 'operacao.termos-parceiro.manage';
 export const DOCUMENTS_ADMIN_ROUTE = '/m/operacao/documentos';
@@ -159,6 +178,21 @@ export const BUILTIN_LEGAL_DOCUMENT_TYPES = [
     slug: CORPORATE_LEGAL_SLUG_ONBOARDING,
     label: 'Contrato corporativo (B2B)',
     description: 'Contrato de benefício corporativo aceito no onboarding do portal Movly Empresas.',
+    builtIn: true,
+    usedInOnboarding: true,
+  },
+  {
+    slug: HEALTH_PARTNER_LEGAL_SLUG_PROFESSIONAL,
+    label: 'Saúde — profissional',
+    description:
+      'Minuta no onboarding Movly Saúde para profissionais (solo ou vinculados à clínica).',
+    builtIn: true,
+    usedInOnboarding: true,
+  },
+  {
+    slug: HEALTH_PARTNER_LEGAL_SLUG_CLINIC,
+    label: 'Saúde — clínica (gestor)',
+    description: 'Minuta no onboarding Movly Saúde para gestores da clínica/rede jurídica.',
     builtIn: true,
     usedInOnboarding: true,
   },
@@ -388,15 +422,76 @@ export function updateConnectDomain(payload) {
   });
 }
 
-export function listModalities() {
-  return fetchApi('/api/admin/modalities');
+/** @param {'wellness' | 'health'} catalog */
+export function listModalities(catalog = 'wellness') {
+  const cat = catalog === 'health' ? 'health' : 'wellness';
+  return fetchApi(`/api/admin/modalities?catalog=${encodeURIComponent(cat)}`);
 }
 
-export function createModality(name) {
+/** @param {'wellness' | 'health'} [catalog] */
+export function createModality(name, catalog = 'wellness') {
   return fetchApi('/api/admin/modalities', {
     method: 'POST',
-    body: JSON.stringify({ name }),
+    body: JSON.stringify({
+      name,
+      catalog: catalog === 'health' ? 'health' : 'wellness',
+    }),
   });
+}
+
+/** Convite profissional autônomo (movly.saúde) — link único para onboarding no portal saúde. */
+export function createSoloHealthProfessionalInvite() {
+  return fetchApi('/api/admin/health/invites/solo-professional', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}
+
+/** Convite gestor da clínica (rede health). */
+export function createHealthClinicManagerInvite(networkId) {
+  return fetchApi(
+    `/api/admin/health/networks/${encodeURIComponent(networkId)}/invites/clinic-manager`,
+    {
+      method: 'POST',
+      body: JSON.stringify({}),
+    },
+  );
+}
+
+export function listHealthClinicProfessionals(networkId) {
+  return fetchApi(
+    `/api/admin/health/networks/${encodeURIComponent(networkId)}/professionals`,
+  );
+}
+
+/** Prévia por e-mail: usuário/plataforma, perfil profissional ou conta nova (convite portal saúde). */
+export function lookupHealthProfessionalEmail(email) {
+  const q = new URLSearchParams({ email: String(email ?? '').trim() });
+  return fetchApi(`/api/admin/health/professionals/lookup?${q}`);
+}
+
+export function resendHealthClinicProfessionalInvite(networkId, linkId) {
+  return fetchApi(
+    `/api/admin/health/networks/${encodeURIComponent(networkId)}/professionals/${encodeURIComponent(linkId)}/invite`,
+    { method: 'POST', body: JSON.stringify({}) },
+  );
+}
+
+export function createHealthClinicProfessional(networkId, payload) {
+  return fetchApi(
+    `/api/admin/health/networks/${encodeURIComponent(networkId)}/professionals`,
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function removeHealthClinicProfessional(networkId, linkId) {
+  return fetchApi(
+    `/api/admin/health/networks/${encodeURIComponent(networkId)}/professionals/${encodeURIComponent(linkId)}`,
+    { method: 'DELETE' },
+  );
 }
 
 export function updateModality(id, payload) {

@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CrudListToolbar } from '../components/crud/CrudListToolbar.jsx';
 import { selectFilter } from '../crud/filterUtils.js';
-import { useSearchParams } from 'react-router-dom';
-import { deleteNetwork, getNetworks, getUnits, purgeAcafImportedNetworks } from '../api/admin.js';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  deleteNetwork,
+  getNetworks,
+  getPartnersVerticalKpis,
+  getUnits,
+  purgeAcafImportedNetworks,
+} from '../api/admin.js';
 import { listCityOptions, networkIdsInCity } from '../utils/networksMapGeo.js';
 import { confirmCrudDelete } from '../crud/crudUtils.js';
 import { CrudAlerts } from '../components/crud/CrudAlerts.jsx';
@@ -22,6 +28,10 @@ import { UnitCreateScreen } from './UnitCreateScreen.jsx';
 import { UnitEditScreen } from './UnitEditScreen.jsx';
 import { useFlashMessage } from '../components/flash/FlashMessageProvider.jsx';
 import {
+  SoloHealthProfessionalInvite,
+  SoloHealthProfessionalInviteLinkBar,
+} from '../components/health/SoloHealthProfessionalInvite.jsx';
+import {
   readNetworksViewMode,
   writeNetworksViewMode,
 } from '../utils/networksPageStorage.js';
@@ -31,6 +41,14 @@ import {
   networkMatchesNameOrCnpj,
 } from '../utils/networkCnpjSearch.js';
 import {
+  MOVLY_VERTICAL_FILTER_OPTIONS,
+  apiMovlyVerticalFromFilter,
+  filterNetworksByMovlyVertical,
+  movlyVerticalFilterLabel,
+  normalizeMovlyVerticalFilter,
+} from '../utils/movlyVerticalFilter.js';
+import { partnerVerticalCopy } from '../utils/partnerVerticalCopy.js';
+import {
   LIST_PREFERENCE_KEYS,
   loadListPreferences,
   saveListPreferences,
@@ -38,6 +56,11 @@ import {
 import '../styles/networks-map.css';
 
 const NETWORKS_LIST_PREFS_KEY = LIST_PREFERENCE_KEYS.networks;
+
+function formatPtNumber(n) {
+  if (n == null || Number.isNaN(Number(n))) return '—';
+  return new Intl.NumberFormat('pt-BR').format(Number(n));
+}
 
 function readInitialNetworksPagePrefs() {
   return loadListPreferences(NETWORKS_LIST_PREFS_KEY);
@@ -75,10 +98,30 @@ export function NetworksPage() {
     () => initialListPrefs?.networksPage?.mapLayerMode ?? 'units',
   );
   const [networkSearchQuery, setNetworkSearchQuery] = useState(() => initialListPrefs?.query ?? '');
+  const [movlyVerticalFilter, setMovlyVerticalFilter] = useState(() =>
+    normalizeMovlyVerticalFilter(initialListPrefs?.networksPage?.movlyVertical),
+  );
+  const [verticalKpis, setVerticalKpis] = useState(null);
+  const [soloHealthInviteUrl, setSoloHealthInviteUrl] = useState('');
 
   const networksEnriched = useMemo(
     () => enrichNetworksWithUnitCnpjs(networks, units),
     [networks, units],
+  );
+
+  const networksInVertical = useMemo(
+    () => filterNetworksByMovlyVertical(movlyVerticalFilter, networksEnriched),
+    [networksEnriched, movlyVerticalFilter],
+  );
+
+  const networkIdsInVertical = useMemo(
+    () => new Set(networksInVertical.map((n) => n.id)),
+    [networksInVertical],
+  );
+
+  const unitsInVertical = useMemo(
+    () => units.filter((u) => networkIdsInVertical.has(u.networkId)),
+    [units, networkIdsInVertical],
   );
 
   const selectedNetwork = useMemo(
@@ -87,23 +130,44 @@ export function NetworksPage() {
   );
 
   const filteredNetworks = useMemo(
-    () => filterNetworksByPartnerAccess(partnerAccessFilter, networks),
-    [networks, partnerAccessFilter],
+    () => filterNetworksByPartnerAccess(partnerAccessFilter, networksInVertical),
+    [networksInVertical, partnerAccessFilter],
   );
 
   const partnerOnboardingKpi = useMemo(() => {
-    const total = networks.length;
-    const withAccess = networks.filter(
+    const total = networksInVertical.length;
+    const withAccess = networksInVertical.filter(
       (n) => Boolean(n.hasPartnerUser) || Number(n.partnerUserCount) > 0,
     ).length;
     return { withAccess, total };
-  }, [networks]);
+  }, [networksInVertical]);
+
+  const verticalCopy = useMemo(
+    () => partnerVerticalCopy(apiMovlyVerticalFromFilter(movlyVerticalFilter)),
+    [movlyVerticalFilter],
+  );
+
+  const secondaryKpiValue = useMemo(() => {
+    if (movlyVerticalFilter === 'health') {
+      return verticalKpis?.health?.professionalCount;
+    }
+    return unitsInVertical.length;
+  }, [movlyVerticalFilter, verticalKpis, unitsInVertical.length]);
+
+  const loadVerticalKpis = async () => {
+    try {
+      setVerticalKpis(await getPartnersVerticalKpis());
+    } catch {
+      setVerticalKpis(null);
+    }
+  };
 
   const load = async () => {
     setLoading(true);
     setError('');
     try {
       setNetworks(await getNetworks());
+      void loadVerticalKpis();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -126,7 +190,12 @@ export function NetworksPage() {
   useEffect(() => {
     load();
     void loadUnits();
+    void loadVerticalKpis();
   }, []);
+
+  useEffect(() => {
+    setSoloHealthInviteUrl('');
+  }, [movlyVerticalFilter]);
 
   useEffect(() => {
     writeNetworksViewMode(listLayout);
@@ -140,31 +209,38 @@ export function NetworksPage() {
         partnerAccess: partnerAccessFilter,
         mapCity: mapCityFilter,
         mapLayerMode,
+        movlyVertical: movlyVerticalFilter,
       },
     };
     if (listLayout !== 'list') {
       patch.query = networkSearchQuery;
     }
     saveListPreferences(NETWORKS_LIST_PREFS_KEY, patch);
-  }, [partnerAccessFilter, mapCityFilter, mapLayerMode, networkSearchQuery, listLayout]);
+  }, [partnerAccessFilter, mapCityFilter, mapLayerMode, movlyVerticalFilter, networkSearchQuery, listLayout]);
 
-  const mapCityOptions = useMemo(() => listCityOptions(units), [units]);
+  const mapCityOptions = useMemo(() => listCityOptions(unitsInVertical), [unitsInVertical]);
   const mapCityLabel = useMemo(
     () => mapCityOptions.find((c) => c.key === mapCityFilter)?.label ?? '',
     [mapCityOptions, mapCityFilter],
   );
 
   const networksForList = useMemo(() => {
-    let rows = filterNetworksByPartnerAccess(partnerAccessFilter, networksEnriched);
-    const ids = networkIdsInCity(units, mapCityFilter);
+    let rows = filterNetworksByPartnerAccess(partnerAccessFilter, networksInVertical);
+    const ids = networkIdsInCity(unitsInVertical, mapCityFilter);
     if (ids) {
       rows = rows.filter((n) => ids.has(n.id));
     }
     return rows;
-  }, [networksEnriched, units, mapCityFilter, partnerAccessFilter]);
+  }, [networksInVertical, unitsInVertical, mapCityFilter, partnerAccessFilter]);
 
   const pageFilterDefinitions = useMemo(() => {
     const defs = [
+      selectFilter(
+        'movlyVertical',
+        'Vertical Movly',
+        'movlyVertical',
+        MOVLY_VERTICAL_FILTER_OPTIONS,
+      ),
       selectFilter(
         'partnerAccess',
         'Acesso portal parceiro',
@@ -196,9 +272,12 @@ export function NetworksPage() {
       active.push({ id: 'mapCity', value: mapCityFilter });
     }
     return active;
-  }, [mapCityFilter, partnerAccessFilter]);
+  }, [mapCityFilter, movlyVerticalFilter, partnerAccessFilter]);
 
   const handlePageToolbarFilter = useCallback((filter) => {
+    if (filter.id === 'movlyVertical') {
+      setMovlyVerticalFilter(normalizeMovlyVerticalFilter(filter.value));
+    }
     if (filter.id === 'partnerAccess') {
       setPartnerAccessFilter(filter.value || 'all');
     }
@@ -222,7 +301,7 @@ export function NetworksPage() {
       partnerAccessFilter === 'all' ? null : new Set(filteredNetworks.map((n) => n.id));
     const fromSearch = networkSearchQuery.trim()
       ? new Set(
-          filterNetworksByPartnerAccess(partnerAccessFilter, networksEnriched)
+          filterNetworksByPartnerAccess(partnerAccessFilter, networksInVertical)
             .filter((n) => networkMatchesNameOrCnpj(n, networkSearchQuery))
             .map((n) => n.id),
         )
@@ -232,7 +311,7 @@ export function NetworksPage() {
       return new Set([...fromPartner].filter((id) => fromSearch.has(id)));
     }
     return fromPartner ?? fromSearch;
-  }, [filteredNetworks, partnerAccessFilter, networksEnriched, networkSearchQuery]);
+  }, [filteredNetworks, partnerAccessFilter, networksInVertical, networkSearchQuery]);
 
   const goToList = () => {
     setSearchParams({});
@@ -350,7 +429,11 @@ export function NetworksPage() {
   if (isCreatingNetwork) {
     return (
       <>
-        <NetworkCreateScreen onBack={goToList} onCreated={onNetworkCreated} />
+        <NetworkCreateScreen
+          defaultMovlyVertical={apiMovlyVerticalFromFilter(movlyVerticalFilter)}
+          onBack={goToList}
+          onCreated={onNetworkCreated}
+        />
         {error ? <p className="error-text">{error}</p> : null}
       </>
     );
@@ -418,28 +501,77 @@ export function NetworksPage() {
     );
   }
 
+  const verticalSubtitle =
+    movlyVerticalFilter === 'health'
+      ? 'Clínicas e consultórios parceiros de saúde.'
+      : 'Redes Wellness — academias e bem-estar.';
+
   return (
     <div className="page-stack networks-operacao-page crud-list-page">
       <PageHeader
-        title="Parceiros"
-        subtitle="Gerencie redes de academias parceiras da plataforma."
+        title={`Parceiros · ${movlyVerticalFilterLabel(movlyVerticalFilter)}`}
+        subtitle={verticalSubtitle}
         actions={
-          <button type="button" className="btn-primary" onClick={goToCreateNetwork}>
-            Adicionar rede
-          </button>
+          <div className="page-header-actions-row">
+            {movlyVerticalFilter === 'health' ? (
+              <>
+                <Link className="btn-secondary btn-sm" to="/m/operacao/especialidades">
+                  Especialidades
+                </Link>
+                <SoloHealthProfessionalInvite onInviteUrlChange={setSoloHealthInviteUrl} />
+              </>
+            ) : null}
+            <button type="button" className="btn-primary btn-sm" onClick={goToCreateNetwork}>
+              {verticalCopy.createPageTitle}
+            </button>
+          </div>
         }
       />
+      {movlyVerticalFilter === 'health' && soloHealthInviteUrl ? (
+        <SoloHealthProfessionalInviteLinkBar
+          inviteUrl={soloHealthInviteUrl}
+          onClear={() => setSoloHealthInviteUrl('')}
+        />
+      ) : null}
       <CrudAlerts error={error} />
-      {!loading && partnerOnboardingKpi.total > 0 ? (
-        <article className="panel stat-panel networks-partner-onboarding-kpi">
-          <span className="stat-label">Onboarding portal · com acesso</span>
-          <strong className="stat-value">
-            {partnerOnboardingKpi.withAccess} / {partnerOnboardingKpi.total}
-          </strong>
-          <p className="muted stat-panel-hint">
-            Redes que concluíram o cadastro no portal e aparecem no app do aluno
-          </p>
-        </article>
+      {!loading ? (
+        <div
+          className="dashboard-kpi-layout networks-partner-kpi-grid"
+          aria-label="Indicadores da vertical selecionada"
+        >
+          <article className="panel stat-panel dashboard-kpi-card dashboard-kpi-card--compact">
+            <span className="stat-label">{verticalCopy.kpiNetworksLabel}</span>
+            <strong className="stat-value stat-value--hero">
+              {formatPtNumber(networksInVertical.length)}
+            </strong>
+            <p className="muted dashboard-kpi-card__hint">{verticalCopy.kpiNetworksHint}</p>
+          </article>
+          <article className="panel stat-panel dashboard-kpi-card dashboard-kpi-card--compact">
+            <span className="stat-label">{verticalCopy.kpiSecondaryLabel}</span>
+            <strong className="stat-value stat-value--hero">
+              {formatPtNumber(secondaryKpiValue)}
+            </strong>
+            <p className="muted dashboard-kpi-card__hint">{verticalCopy.kpiSecondaryHint}</p>
+          </article>
+          <article className="panel stat-panel dashboard-kpi-card dashboard-kpi-card--compact">
+            <span className="stat-label">Onboarding portal · com acesso</span>
+            <div className="dashboard-kpi-card__main">
+              <div
+                className="stat-value-fraction"
+                aria-label={`${partnerOnboardingKpi.withAccess} de ${partnerOnboardingKpi.total} com acesso ao portal`}
+              >
+                <span className="stat-value-fraction__num">
+                  {formatPtNumber(partnerOnboardingKpi.withAccess)}
+                </span>
+                <span className="stat-value-fraction__sep">/</span>
+                <span className="stat-value-fraction__den">
+                  {formatPtNumber(partnerOnboardingKpi.total)}
+                </span>
+              </div>
+            </div>
+            <p className="muted dashboard-kpi-card__hint">{verticalCopy.kpiPortalHint}</p>
+          </article>
+        </div>
       ) : null}
       {dangerToolsVisible ? (
         <section className="panel acaf-purge-panel">
@@ -466,6 +598,23 @@ export function NetworksPage() {
         </section>
       ) : null}
       <div className="networks-list-layout-header">
+        <div
+          className="networks-vertical-toggle"
+          role="group"
+          aria-label="Vertical Movly"
+        >
+          {MOVLY_VERTICAL_FILTER_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              className={`btn-ghost btn-sm${movlyVerticalFilter === opt.value ? ' is-active' : ''}`}
+              aria-pressed={movlyVerticalFilter === opt.value}
+              onClick={() => setMovlyVerticalFilter(normalizeMovlyVerticalFilter(opt.value))}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
         {listLayout === 'map' ? (
           <CrudListToolbar
             layout="compact"
@@ -521,7 +670,7 @@ export function NetworksPage() {
       {listLayout !== 'list' ? (
         <NetworksUnitsMap
           onOpenUnit={goToUnitFromMap}
-          units={units}
+          units={unitsInVertical}
           unitsLoading={unitsLoading}
           onReloadUnits={loadUnits}
           cityFilter={mapCityFilter}

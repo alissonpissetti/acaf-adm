@@ -22,6 +22,7 @@ export const NetworkDetailRedirect = lazyNamed(
   'NetworkDetailRedirect',
 );
 export const ModalitiesPage = lazyNamed(() => import('../pages/ModalitiesPage.jsx'), 'ModalitiesPage');
+export const SpecialtiesPage = lazyNamed(() => import('../pages/SpecialtiesPage.jsx'), 'SpecialtiesPage');
 export const ConnectPlansPage = lazyNamed(() => import('../pages/ConnectPlansPage.jsx'), 'ConnectPlansPage');
 export const UsersPage = lazyNamed(() => import('../pages/UsersPage.jsx'), 'UsersPage');
 export const PlatformSettingsPage = lazyNamed(
