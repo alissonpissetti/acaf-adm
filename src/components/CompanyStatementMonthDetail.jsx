@@ -1,6 +1,10 @@
 import { Fragment, useEffect, useState } from 'react';
-import { getCompanyMonthlyStatementEmployeeCheckIns } from '../api/admin.js';
+import {
+  forceRemoveCompanyEmployee,
+  getCompanyMonthlyStatementEmployeeCheckIns,
+} from '../api/admin.js';
 import { formatDateTime, formatMoney } from '../utils/finance.js';
+import { appConfirm } from './confirm/appConfirm.js';
 import { CompanyInvoicePaymentBar } from './CompanyInvoicePaymentBar.jsx';
 
 const INVOICE_STATUS_LABEL = {
@@ -67,6 +71,8 @@ export function CompanyStatementMonthDetail({ companyId, detail, onRefresh }) {
   const [loadingEmployeeId, setLoadingEmployeeId] = useState(null);
   const [checkInsByEmployee, setCheckInsByEmployee] = useState({});
   const [checkInsError, setCheckInsError] = useState('');
+  const [forceRemoveBusyId, setForceRemoveBusyId] = useState(null);
+  const [forceRemoveMessage, setForceRemoveMessage] = useState('');
 
   useEffect(() => {
     setExpandedEmployeeId(null);
@@ -98,7 +104,35 @@ export function CompanyStatementMonthDetail({ companyId, detail, onRefresh }) {
     }
   };
 
-  const peopleColSpan = 6;
+  const peopleColSpan = 7;
+
+  const handleForceRemove = async (row) => {
+    const ok = await appConfirm({
+      title: 'Remover conta da empresa (força)',
+      message: `Isso remove ${row.name} desta empresa e apaga no Movly app os dados de uso (plano Connect, check-ins e diárias emitidas) vinculados a este cadastro. O usuário na plataforma (CPF/e-mail) permanece para um novo vínculo. Continuar?`,
+      confirmLabel: 'Remover em força',
+      cancelLabel: 'Cancelar',
+      tone: 'danger',
+    });
+    if (!ok) return;
+
+    setForceRemoveBusyId(row.employeeId);
+    setForceRemoveMessage('');
+    setCheckInsError('');
+    try {
+      const result = await forceRemoveCompanyEmployee(companyId, row.employeeId);
+      setForceRemoveMessage(
+        result?.purgedConnectData
+          ? `${row.name} foi desvinculado(a) e os dados de uso no app foram limpos.`
+          : `${row.name} foi desvinculado(a) da empresa (não havia dados de uso no app para limpar).`,
+      );
+      onRefresh?.();
+    } catch (err) {
+      setCheckInsError(err.message || 'Não foi possível remover o colaborador.');
+    } finally {
+      setForceRemoveBusyId(null);
+    }
+  };
 
   return (
     <div className="company-monthly-statements-detail company-statement-detail">
@@ -248,6 +282,9 @@ export function CompanyStatementMonthDetail({ companyId, detail, onRefresh }) {
           </p>
         </header>
         {checkInsError ? <div className="alert-banner alert-banner-error">{checkInsError}</div> : null}
+        {forceRemoveMessage ? (
+          <div className="alert-banner alert-banner-success">{forceRemoveMessage}</div>
+        ) : null}
         <div className="table-wrap company-statement-table-wrap">
           <table className="data-table data-table-enterprise company-statement-people-table">
             <thead>
@@ -258,6 +295,7 @@ export function CompanyStatementMonthDetail({ companyId, detail, onRefresh }) {
                 <th className="col-count">Dias plano</th>
                 <th className="col-count">Dias diária</th>
                 <th>Plano app</th>
+                <th className="col-actions">Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -309,6 +347,16 @@ export function CompanyStatementMonthDetail({ companyId, detail, onRefresh }) {
                         {row.dailyPassVisitDaysInMonth}
                       </td>
                       <td data-label="Plano app">{row.subscriptionPlanName ?? '—'}</td>
+                      <td data-label="Ações" className="col-actions">
+                        <button
+                          type="button"
+                          className="btn-danger btn-sm"
+                          disabled={forceRemoveBusyId === row.employeeId}
+                          onClick={() => void handleForceRemove(row)}
+                        >
+                          {forceRemoveBusyId === row.employeeId ? 'Removendo…' : 'Remover conta'}
+                        </button>
+                      </td>
                     </tr>
                     {expanded ? (
                       <tr className="company-statement-checkins-row">

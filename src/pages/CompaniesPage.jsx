@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { deleteCompany, getCompanies } from '../api/admin.js';
+import { deleteCompany, forceDeleteCompany, getCompanies } from '../api/admin.js';
 import { CompaniesList } from './CompaniesList.jsx';
 import { CompanyCreateScreen } from './CompanyCreateScreen.jsx';
 import { CompanyEditScreen } from './CompanyEditScreen.jsx';
@@ -56,11 +56,14 @@ export function CompaniesPage() {
     setSearchParams({ id: company.id });
   };
 
-  const removeCompanyFromList = async (company) => {
-    if (company?.canDelete === false) return;
+  const removeCompanyFromList = async (company, { force = false } = {}) => {
     setError('');
     try {
-      await deleteCompany(company.id);
+      if (force) {
+        await forceDeleteCompany(company.id);
+      } else {
+        await deleteCompany(company.id);
+      }
       await load();
     } catch (err) {
       setError(err.message);

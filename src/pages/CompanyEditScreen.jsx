@@ -24,6 +24,7 @@ import {
   getCompany,
   updateCompanyStatus,
   deleteCompany,
+  forceDeleteCompany,
   removeCompanyEmployee,
   patchCompanyBenefitBounds,
 } from '../api/admin.js';
@@ -332,8 +333,8 @@ export function CompanyEditScreen({
     }
   };
 
-  const removeCompany = async () => {
-    if (company?.canDelete === false) {
+  const removeCompany = async ({ force = false } = {}) => {
+    if (!force && company?.canDelete === false) {
       setError(company.deleteBlockedReason || 'Não é possível excluir esta empresa.');
       return;
     }
@@ -341,12 +342,17 @@ export function CompanyEditScreen({
     const headcount = countManagers(company) + countEmployees(company);
     const unlinkNote =
       headcount > 0
-        ? ' Colaboradores, gestores e faturas em aberto (sem pagamento) serão removidos com o cadastro.'
+        ? ' Colaboradores e gestores serão desvinculados e o uso no app será limpo.'
         : '';
+    const forceNote = force
+      ? ' Esta exclusão FORÇADA também remove faturas corporativas (pagas ou em aberto), contas a receber/pagar no financeiro e o histórico de extrato desta empresa.'
+      : ' Faturas em aberto sem pagamento serão removidas com o cadastro.';
     const confirmed = await appConfirm({
-      title: 'Excluir empresa',
-      message: `Excluir "${label}"? Esta ação não pode ser desfeita.${unlinkNote}`,
-      confirmLabel: 'Excluir empresa',
+      title: force ? 'Exclusão forçada da empresa' : 'Excluir empresa',
+      message: force
+        ? `Remover "${label}" e todo o histórico financeiro vinculado?${unlinkNote}${forceNote} Esta ação não pode ser desfeita.`
+        : `Excluir "${label}"? Esta ação não pode ser desfeita.${unlinkNote}${forceNote}`,
+      confirmLabel: force ? 'Excluir com força' : 'Excluir empresa',
       cancelLabel: 'Cancelar',
       tone: 'danger',
     });
@@ -355,7 +361,11 @@ export function CompanyEditScreen({
     setError('');
     setMessage('');
     try {
-      await deleteCompany(companyId);
+      if (force) {
+        await forceDeleteCompany(companyId);
+      } else {
+        await deleteCompany(companyId);
+      }
       onDeleted?.();
     } catch (err) {
       setError(err.message);
@@ -726,6 +736,12 @@ export function CompanyEditScreen({
             {company.canDelete === false && company.deleteBlockedReason ? (
               <div className="alert-banner alert-banner-warning company-detail-delete-hint">
                 <p>{company.deleteBlockedReason}</p>
+                {!readOnly ? (
+                  <p>
+                    Se precisar apagar mesmo assim, use <strong>Exclusão forçada</strong> abaixo — remove
+                    faturas e lançamentos no financeiro ligados a esta empresa.
+                  </p>
+                ) : null}
               </div>
             ) : !readOnly && (company.employees?.length || managerCount > 0) ? (
               <div className="alert-banner company-detail-delete-hint">
@@ -770,19 +786,26 @@ export function CompanyEditScreen({
                     </button>
                   ) : null}
                 </div>
-                <button
-                  type="button"
-                  className="btn-ghost btn-danger"
-                  disabled={busy}
-                  title={
-                    company.canDelete === false
-                      ? company.deleteBlockedReason || 'Não é possível excluir esta empresa.'
-                      : 'Excluir empresa'
-                  }
-                  onClick={removeCompany}
-                >
-                  Excluir empresa
-                </button>
+                {company.canDelete !== false ? (
+                  <button
+                    type="button"
+                    className="btn-ghost btn-danger"
+                    disabled={busy}
+                    onClick={() => void removeCompany()}
+                  >
+                    Excluir empresa
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn-ghost btn-danger"
+                    disabled={busy}
+                    title="Remove faturas, financeiro e histórico antes de apagar o cadastro"
+                    onClick={() => void removeCompany({ force: true })}
+                  >
+                    Exclusão forçada
+                  </button>
+                )}
               </div>
             ) : null}
           </div>

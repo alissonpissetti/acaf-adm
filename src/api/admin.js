@@ -573,10 +573,25 @@ export function deleteCompany(id) {
   });
 }
 
+export function forceDeleteCompany(id) {
+  return fetchApi(`/api/admin/companies/${id}/force-delete`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}
+
 export function removeCompanyEmployee(companyId, employeeId) {
   return fetchApi(`/api/admin/companies/${companyId}/employees/${employeeId}`, {
     method: 'DELETE',
   });
+}
+
+/** Desvincula da empresa e limpa rastros de uso no app (connect / check-in / diária). */
+export function forceRemoveCompanyEmployee(companyId, employeeId) {
+  return fetchApi(
+    `/api/admin/companies/${companyId}/employees/${employeeId}/force-remove`,
+    { method: 'POST', body: JSON.stringify({}) },
+  );
 }
 
 export function getCompanyEmployeeProfile(companyId, employeeId) {

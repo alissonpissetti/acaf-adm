@@ -200,20 +200,31 @@ export function CompaniesList({
   };
 
   const confirmDeleteCompany = async (row) => {
-    if (row.canDelete === false) {
-      flash.error(row.deleteBlockedReason || 'Não é possível excluir esta empresa.');
-      return;
-    }
+    const blocked = row.canDelete === false;
     const label = companyDisplayName(row);
     const managers = row.managers ?? 0;
     const employees = row.employees ?? 0;
     const unlinkNote =
       managers + employees > 0
-        ? ' Colaboradores, gestores e faturas em aberto (sem pagamento) serão removidos com o cadastro.'
+        ? ' Colaboradores e gestores serão desvinculados e o uso no app será limpo.'
         : '';
+    if (blocked) {
+      const forceOk = await appConfirm({
+        title: 'Exclusão forçada',
+        message: `${row.deleteBlockedReason || 'Esta empresa não pode ser excluída pela regra normal.'}
+
+Deseja excluir "${label}" mesmo assim? Serão removidos faturas corporativas, contas no financeiro e histórico de extrato desta empresa.${unlinkNote} Ação irreversível.`,
+        confirmLabel: 'Excluir com força',
+        cancelLabel: 'Cancelar',
+        tone: 'danger',
+      });
+      if (!forceOk || !onDelete) return;
+      await onDelete(row, { force: true });
+      return;
+    }
     const confirmed = await appConfirm({
       title: 'Excluir empresa',
-      message: `Excluir "${label}"? Esta ação não pode ser desfeita.${unlinkNote}`,
+      message: `Excluir "${label}"? Esta ação não pode ser desfeita.${unlinkNote} Faturas em aberto sem pagamento serão removidas.`,
       confirmLabel: 'Excluir empresa',
       cancelLabel: 'Cancelar',
       tone: 'danger',
@@ -416,7 +427,7 @@ export function CompaniesList({
             disabled: false,
             title:
               row.canDelete === false
-                ? row.deleteBlockedReason || 'Não é possível excluir esta empresa.'
+                ? 'Exclusão forçada (remove faturas e financeiro)'
                 : 'Excluir empresa',
           })}
           renderActionsExtra={renderOnboardingCopyAction}
