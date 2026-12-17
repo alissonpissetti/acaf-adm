@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react';
 import { fetchUserSavedPaymentMethods } from '../api/users.js';
 import { formatDate } from '../utils/finance.js';
+import { NdChip, NdCount } from './networks/NetworkDetailParts.jsx';
 
+function expiryLabel(row) {
+  const month = String(row.expiryMonth ?? '').padStart(2, '0');
+  const year = String(row.expiryYear ?? '');
+  if (!row.expiryMonth && !year) return '—';
+  return month + '/' + (year.length >= 4 ? year.slice(-2) : year);
+}
+
+/** Bloco "Cartões salvos" da aba Pagamentos (somente leitura). */
 export function UserSavedPaymentMethodsSection({ userId }) {
   const [holderName, setHolderName] = useState('');
   const [methods, setMethods] = useState([]);
@@ -33,58 +42,72 @@ export function UserSavedPaymentMethodsSection({ userId }) {
   }, [userId]);
 
   return (
-    <section className="panel">
-      <div className="panel-header">
-        <h2>Cartões tokenizados (Movly)</h2>
-      </div>
-      <div className="panel-body">
-        {loading ? <p className="muted">Carregando cartões…</p> : null}
-        {error ? <p className="form-error">{error}</p> : null}
-        {!loading && !error && methods.length === 0 ? (
-          <p className="muted">Nenhum cartão salvo para este usuário.</p>
-        ) : null}
-        {!loading && methods.length > 0 ? (
-          <>
-            {holderName ? (
-              <p className="muted" style={{ marginBottom: 12 }}>
-                Titular Movly: <strong>{holderName}</strong>
-              </p>
-            ) : null}
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Bandeira</th>
-                    <th>Final</th>
-                    <th>Nome no cartão</th>
-                    <th>Validade</th>
-                    <th>Principal</th>
-                    <th>Mensalidade</th>
-                    <th>Token Asaas</th>
-                    <th>Cadastrado em</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {methods.map((row) => (
-                    <tr key={row.id}>
-                      <td>{row.brand}</td>
-                      <td>{row.lastFour}</td>
-                      <td>{row.holderName}</td>
-                      <td>
-                        {row.expiryMonth}/{row.expiryYear?.length >= 4 ? row.expiryYear.slice(-2) : row.expiryYear}
-                      </td>
-                      <td>{row.isDefault ? 'Sim' : '—'}</td>
-                      <td>{row.usedForSubscription ? 'Sim' : '—'}</td>
-                      <td>{row.hasAsaasToken ? 'Sim' : 'Não'}</td>
-                      <td>{formatDate(row.addedAt?.slice(0, 10))}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
+    <section className="nd-sub nd-pay-block" aria-labelledby="user-pay-cards-title">
+      <div className="nd-pay-head">
+        <h3 id="user-pay-cards-title" className="nd-sub-title nd-sub-title--inline">
+          Cartões salvos
+          {!loading && !error ? (
+            <NdCount total={methods.length} nounSingular="cartão" nounPlural="cartões" />
+          ) : null}
+        </h3>
+        {holderName && methods.length ? (
+          <span className="nd-row-sub">
+            Titular Movly: <strong>{holderName}</strong>
+          </span>
         ) : null}
       </div>
+      {loading ? <p className="nd-empty-inline">Carregando cartões…</p> : null}
+      {error ? <p className="nd-empty-inline nd-empty-inline--error">{error}</p> : null}
+      {!loading && !error && methods.length === 0 ? (
+        <p className="nd-empty-inline">Nenhum cartão salvo.</p>
+      ) : null}
+      {!loading && !error && methods.length > 0 ? (
+        <div className="nd-table-wrap">
+          <table className="nd-table">
+            <thead>
+              <tr>
+                <th scope="col">Cartão</th>
+                <th scope="col">Nome no cartão</th>
+                <th scope="col">Validade</th>
+                <th scope="col">Uso</th>
+                <th scope="col">Cadastrado em</th>
+              </tr>
+            </thead>
+            <tbody>
+              {methods.map((row) => (
+                <tr key={row.id}>
+                  <td className="nd-td-main">
+                    <strong>
+                      {[row.brand, row.lastFour ? '···· ' + row.lastFour : ''].filter(Boolean).join(' ') || '—'}
+                    </strong>
+                  </td>
+                  <td data-label="Nome no cartão">{row.holderName || '—'}</td>
+                  <td data-label="Validade">{expiryLabel(row)}</td>
+                  <td data-label="Uso">
+                    {row.isDefault || row.usedForSubscription ? (
+                      <span className="nd-chips nd-chips--inline">
+                        {row.isDefault ? (
+                          <NdChip tone="muted" dot={false}>
+                            Principal
+                          </NdChip>
+                        ) : null}
+                        {row.usedForSubscription ? (
+                          <NdChip tone="muted" dot={false}>
+                            Mensalidade
+                          </NdChip>
+                        ) : null}
+                      </span>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                  <td data-label="Cadastrado em">{formatDate(row.addedAt?.slice(0, 10))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
     </section>
   );
 }

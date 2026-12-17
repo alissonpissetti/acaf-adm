@@ -15,10 +15,17 @@ export function UnitAddressFields({
   expanded: expandedProp,
   onExpandedChange,
   embedded = false,
+  /** 'nd': grid do padrão nd-* com rótulos * / (opcional), ids e erros por campo. */
+  layout,
+  /** Mapa field -> mensagem de erro (layout nd). */
+  errors = {},
 }) {
   const [cepBusy, setCepBusy] = useState(false);
   const [cepError, setCepError] = useState('');
-  const lastLookup = useRef('');
+  // Não refaz a busca do CEP ao abrir um endereço já completo (evita sobrescrever o que foi salvo).
+  const lastLookup = useRef(
+    isAddressComplete(value) ? String(value?.zip ?? '').replace(/\D/g, '') : '',
+  );
   const [expandedInternal, setExpandedInternal] = useState(() => !isAddressComplete(value));
   const expanded = expandedProp ?? expandedInternal;
   const setExpanded = onExpandedChange ?? setExpandedInternal;
@@ -156,6 +163,134 @@ export function UnitAddressFields({
       </label>
     </div>
   );
+
+  if (layout === 'nd') {
+    const fid = (field) => 'unit-field-' + field;
+    const eid = (field) => 'unit-field-' + field + '-error';
+    const inputProps = (field) => ({
+      id: fid(field),
+      'aria-invalid': errors[field] ? 'true' : undefined,
+      'aria-describedby': errors[field] ? eid(field) : undefined,
+    });
+    const err = (field) =>
+      errors[field] ? (
+        <small id={eid(field)} className="nd-field-error">
+          {errors[field]}
+        </small>
+      ) : null;
+    const req = (
+      <span className="nd-req" aria-hidden="true">
+        {' '}
+        *
+      </span>
+    );
+    const opt = <span className="nd-opt"> (opcional)</span>;
+    return (
+      <div className="nd-addr">
+        <label className="nd-addr-cep">
+          <span>CEP{req}</span>
+          <input
+            {...inputProps('zip')}
+            aria-describedby={[errors.zip ? eid('zip') : '', 'unit-field-zip-hint'].filter(Boolean).join(' ')}
+            value={value.zip}
+            onChange={(e) => setField('zip', formatZip(e.target.value))}
+            placeholder="00000-000"
+            inputMode="numeric"
+            autoComplete="postal-code"
+            disabled={disabled || cepBusy}
+          />
+          {err('zip')}
+          {cepBusy ? (
+            <small className="nd-field-hint" aria-live="polite">
+              Buscando CEP…
+            </small>
+          ) : cepError ? (
+            <small className="nd-field-error">{cepError}</small>
+          ) : (
+            <small id="unit-field-zip-hint" className="nd-field-hint">
+              Preenche logradouro, bairro, cidade e UF.
+            </small>
+          )}
+        </label>
+
+        <label className="nd-addr-uf">
+          <span>UF{req}</span>
+          <select
+            {...inputProps('state')}
+            value={value.state}
+            onChange={(e) => setField('state', e.target.value)}
+            disabled={disabled}
+          >
+            <option value="">Selecione</option>
+            {BRAZILIAN_STATES.map((uf) => (
+              <option key={uf} value={uf}>
+                {uf}
+              </option>
+            ))}
+          </select>
+          {err('state')}
+        </label>
+
+        <label className="nd-addr-street">
+          <span>Logradouro{req}</span>
+          <input
+            {...inputProps('address')}
+            value={value.address}
+            onChange={(e) => setField('address', e.target.value)}
+            placeholder="Rua, avenida…"
+            autoComplete="address-line1"
+            disabled={disabled}
+          />
+          {err('address')}
+        </label>
+
+        <label className="nd-addr-number">
+          <span>Número{opt}</span>
+          <input
+            id={fid('number')}
+            value={value.number}
+            onChange={(e) => setField('number', e.target.value)}
+            placeholder="123"
+            disabled={disabled}
+          />
+        </label>
+
+        <label className="nd-addr-complement">
+          <span>Complemento{opt}</span>
+          <input
+            id={fid('complement')}
+            value={value.complement}
+            onChange={(e) => setField('complement', e.target.value)}
+            placeholder="Sala, bloco…"
+            disabled={disabled}
+          />
+        </label>
+
+        <label className="nd-addr-neighborhood">
+          <span>Bairro{req}</span>
+          <input
+            {...inputProps('neighborhood')}
+            value={value.neighborhood}
+            onChange={(e) => setField('neighborhood', e.target.value)}
+            disabled={disabled}
+          />
+          {err('neighborhood')}
+        </label>
+
+        <label className="nd-addr-city">
+          <span>Cidade{req}</span>
+          <input
+            {...inputProps('city')}
+            value={value.city}
+            onChange={(e) => setField('city', e.target.value)}
+            autoComplete="address-level2"
+            disabled={disabled}
+          />
+          {err('city')}
+        </label>
+      </div>
+    );
+  }
 
   if (!collapsible) {
     return (

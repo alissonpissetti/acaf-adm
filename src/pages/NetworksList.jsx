@@ -45,9 +45,27 @@ const NETWORK_SCALE_HINTS = {
   units: 'Unidades (filiais) cadastradas nesta rede.',
   primary: 'Alunos do app com academia principal em uma unidade desta rede.',
   team: 'Usuários da equipe com acesso ao portal do parceiro.',
+  healthProfessionals: 'Profissionais da clínica com vínculo pendente ou ativo (agenda e login no portal saúde).',
+  healthManagers: 'Gestores da clínica com acesso ao portal saúde.',
 };
 
 function NetworkScaleSummary({ row }) {
+  if (row.movlyVertical === 'health') {
+    const professionals = row.professionalCount ?? 0;
+    const managers = row.clinicManagerCount ?? 0;
+    return (
+      <div className="networks-scale-summary" role="group" aria-label="Resumo operacional da clínica">
+        <div className="networks-scale-chip" title={NETWORK_SCALE_HINTS.healthProfessionals}>
+          <span className="networks-scale-chip__label">Profissionais</span>
+          <span className="badge badge-muted">{professionals}</span>
+        </div>
+        <div className="networks-scale-chip" title={NETWORK_SCALE_HINTS.healthManagers}>
+          <span className="networks-scale-chip__label">Gestor</span>
+          <span className={managers ? 'badge badge-warning' : 'badge badge-muted'}>{managers}</span>
+        </div>
+      </div>
+    );
+  }
   const units = row.unitCount ?? 0;
   const primary = row.primaryMemberCount ?? 0;
   const team = row.partnerUserCount ?? 0;
@@ -94,7 +112,7 @@ export function NetworksList({
   const flash = useFlashMessage();
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [mergeBusy, setMergeBusy] = useState(false);
-  const [inviteEmailBusyId, setInviteEmailBusyId] = useState('');
+  const [inviteEmailBusyIds, setInviteEmailBusyIds] = useState(() => new Set());
   const [openRowMenuId, setOpenRowMenuId] = useState(null);
 
   const getSortValue = useCallback((row, key) => {
@@ -226,7 +244,7 @@ export function NetworksList({
   const clearSelection = useCallback(() => setSelectedIds(new Set()), []);
 
   const inviteActionMeta = useCallback((row) => {
-    const busy = inviteEmailBusyId === row.id;
+    const busy = inviteEmailBusyIds.has(row.id);
     const noEmail = !row.onboardingInviteEmail;
     const sentToday = Boolean(row.onboardingInviteEmailSentToday);
     const noUnits = (row.unitCount ?? 0) < 1;
@@ -240,7 +258,7 @@ export function NetworksList({
           ? 'Convite de equipe'
           : 'Enviar convite';
     return { disabled, label, busy };
-  }, [inviteEmailBusyId]);
+  }, [inviteEmailBusyIds]);
 
   const renderInviteAction = (row) => {
     const { disabled, label, busy } = inviteActionMeta(row);
@@ -285,7 +303,7 @@ export function NetworksList({
   const handleSendInviteEmail = async (row, ev) => {
     ev?.stopPropagation?.();
     ev?.preventDefault?.();
-    if (!row?.id || inviteEmailBusyId) return;
+    if (!row?.id || inviteEmailBusyIds.has(row.id)) return;
     if (!row.onboardingInviteEmail) {
       flash.error('Cadastre o e-mail responsável da rede ou importe o e-mail da planilha na unidade.');
       return;
@@ -306,7 +324,11 @@ export function NetworksList({
       flash.error('Cadastre ao menos uma unidade antes de enviar o convite.');
       return;
     }
-    setInviteEmailBusyId(row.id);
+    setInviteEmailBusyIds((prev) => {
+      const next = new Set(prev);
+      next.add(row.id);
+      return next;
+    });
     const isTeam = Boolean(row.hasPartnerUser);
     try {
       const res = await sendPartnerOnboardingInviteEmail(row.id, { forceResend });
@@ -322,11 +344,15 @@ export function NetworksList({
         `${verb} às ${at}: ${kindLabel} para ${targets}. Válido até ${new Date(res.expiresAt).toLocaleString('pt-BR')}.`,
         12000,
       );
-      onInviteEmailSent?.();
+      onInviteEmailSent?.(row.id, res);
     } catch (err) {
       flash.error(err.message ?? 'Não foi possível enviar o convite por e-mail.');
     } finally {
-      setInviteEmailBusyId('');
+      setInviteEmailBusyIds((prev) => {
+        const next = new Set(prev);
+        next.delete(row.id);
+        return next;
+      });
     }
   };
 

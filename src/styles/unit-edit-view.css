@@ -1,0 +1,856 @@
+/*
+ * Criação e edição de unidades (Wellness) / pontos de atendimento (Saúde) — spec DES-5 Revisão 2.
+ * Reaproveita o sistema nd-* de network-detail-view.css; aqui fica só o que ele ainda não tem.
+ * Paleta neutra igual nas duas verticais (sem tokens por vertical), contraste AA.
+ */
+
+.nd-unit [hidden] {
+  display: none !important;
+}
+
+/* ---------- Cabeçalho ---------- */
+.nd-unit .nd-logo--cover img {
+  object-fit: cover;
+  background: var(--surface-muted);
+}
+
+.nd-unit .nd-logo--new {
+  color: var(--nd-text-2);
+  border-style: dashed;
+  background: #fafbfc;
+}
+
+.nd-steps {
+  list-style: none;
+  margin: 0.125rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.nd-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.65rem 0.2rem 0.25rem;
+  border-radius: 999px;
+  background: #f1f3f8;
+  color: #4b5168;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.nd-step-num {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  background: #fff;
+  font-size: 0.6875rem;
+}
+
+.nd-step--current {
+  background: var(--nd-ink);
+  color: #fff;
+}
+
+.nd-step--current .nd-step-num {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+/* ---------- Resumo de erros ---------- */
+.nd-error-summary {
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: #fdecec;
+  color: #991b1b;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.nd-error-summary-list {
+  display: inline;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nd-error-summary-list li {
+  display: inline;
+}
+
+.nd-error-summary-list li + li::before {
+  content: ' · ';
+}
+
+.nd-error-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.nd-error-link:focus-visible {
+  outline: 2px solid #991b1b;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ---------- Abas dentro do nd-card ---------- */
+.nd-unit .nd-tabs {
+  position: relative;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0 1.25rem;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-padding-inline: 1rem;
+}
+
+.nd-unit .nd-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.nd-unit .nd-tab {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.875rem 1rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--nd-text-2);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.nd-unit .nd-tab:hover {
+  color: var(--nd-ink);
+}
+
+.nd-unit .nd-tab[aria-selected='true'] {
+  color: var(--nd-ink);
+  font-weight: 600;
+  border-bottom-color: var(--accent);
+}
+
+.nd-unit .nd-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.nd-unit .nd-tab-err {
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  background: #fdecec;
+  color: #991b1b;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.nd-unit .nd-tabpanel:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.nd-unit .nd-tabpanel {
+  padding-top: 1.125rem;
+  padding-bottom: 1.25rem;
+}
+
+/* ---------- Subseções, campos e rótulos ---------- */
+.nd-unit .nd-sub {
+  padding: 1.125rem 0;
+  border-top: 1px solid var(--nd-divider);
+}
+
+.nd-unit .nd-sub:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.nd-unit .nd-sub:last-child {
+  padding-bottom: 0;
+}
+
+.nd-unit .nd-sub-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--nd-text-2);
+  margin: 0 0 0.75rem;
+}
+
+.nd-unit .nd-sub-title--inline {
+  margin: 0;
+  flex: none;
+}
+
+.nd-unit .nd-card-sub {
+  flex-basis: 100%;
+  font-size: 0.8125rem;
+  color: var(--nd-text-2);
+}
+
+.nd-unit .nd-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.875rem 1rem;
+}
+
+.nd-unit .nd-fields--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.nd-unit .nd-fields > label,
+.nd-unit .nd-addr > label,
+.nd-unit .nd-fee label,
+.nd-unit .nd-fee-row label,
+.nd-unit .nd-block-label,
+.nd-unit .nd-partner-users-search label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+}
+
+.nd-unit .nd-fields input,
+.nd-unit .nd-fields select,
+.nd-unit .nd-fields textarea,
+.nd-unit .nd-addr input,
+.nd-unit .nd-addr select,
+.nd-unit .nd-fee input,
+.nd-unit .nd-fee-row input,
+.nd-unit .nd-block-label textarea,
+.nd-unit .nd-partner-users-search input {
+  width: 100%;
+}
+
+/* "label span" global vira bloco: as marcações * e (opcional) ficam na mesma linha. */
+.nd-unit label span.nd-req,
+.nd-unit label span.nd-opt,
+.nd-unit span.nd-req,
+.nd-unit span.nd-opt {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+}
+
+.nd-unit .nd-req {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.nd-unit .nd-opt {
+  color: var(--nd-text-2);
+  font-weight: 400;
+}
+
+.nd-unit .nd-field-hint {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--nd-text-2);
+}
+
+.nd-field-error {
+  display: block;
+  margin-top: 0.3rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: #991b1b;
+}
+
+.nd-unit [aria-invalid='true'] {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 1px #dc2626;
+}
+
+/* ---------- Switch ---------- */
+.nd-switch {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.nd-switch-track {
+  position: relative;
+  flex: none;
+  width: 2.5rem;
+  height: 1.4rem;
+  margin-top: 0.05rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #8b90a3;
+  cursor: pointer;
+  min-height: 0;
+  min-width: 0;
+  line-height: 0;
+  transition: background-color 0.15s ease;
+  box-shadow: none;
+}
+
+.nd-switch-track[aria-checked='true'] {
+  background: var(--accent);
+}
+
+.nd-switch-track:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.nd-switch-track:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.nd-switch-thumb {
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(23, 20, 43, 0.25);
+  transition: transform 0.15s ease;
+}
+
+.nd-switch-track[aria-checked='true'] .nd-switch-thumb {
+  transform: translateX(1.1rem);
+}
+
+.nd-switch-text {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.nd-switch-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--nd-ink);
+}
+
+.nd-switch-state {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #f1f3f8;
+  color: #4b5168;
+}
+
+.nd-switch-track[aria-checked='true'] + .nd-switch-text .nd-switch-state {
+  background: #e8f6ee;
+  color: #166534;
+}
+
+.nd-switch-hint {
+  font-size: 0.8125rem;
+  color: var(--nd-text-2);
+}
+
+/* ---------- Selo "Salva na hora" ---------- */
+.nd-instant {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1rem !important;
+  font-size: 0.8125rem;
+  color: var(--nd-text-2);
+}
+
+/* ---------- Cadastro fiscal recolhido ---------- */
+.nd-unit .nd-fiscal > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  min-height: 2.5rem;
+  border-radius: 0.5rem;
+}
+
+.nd-unit .nd-fiscal > summary::-webkit-details-marker {
+  display: none;
+}
+
+.nd-unit .nd-fiscal > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.nd-unit .nd-fiscal .nd-summary-meta {
+  flex: 1 1 auto;
+}
+
+.nd-unit .nd-fiscal .nd-caret-hide,
+.nd-unit .nd-fiscal[open] .nd-caret-show {
+  display: none;
+}
+
+.nd-unit .nd-fiscal[open] .nd-caret-hide {
+  display: inline;
+}
+
+.nd-unit .nd-fiscal-body {
+  display: grid;
+  gap: 1rem;
+  padding-top: 0.875rem;
+}
+
+.nd-unit .nd-fiscal-contacts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.nd-unit .nd-fiscal-sync {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--nd-divider);
+}
+
+.nd-unit .nd-fiscal-sync .checkbox-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--nd-ink);
+}
+
+.nd-unit .nd-fiscal-fee {
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--nd-divider);
+  display: grid;
+  gap: 0.625rem;
+}
+
+.nd-unit .nd-fiscal-fee .nd-sub-title {
+  margin: 0;
+}
+
+/* ---------- Taxas ---------- */
+.nd-unit .nd-fee-intro {
+  margin-bottom: 0.875rem !important;
+  max-width: 48rem;
+}
+
+.nd-unit .nd-fee {
+  display: grid;
+  gap: 0.625rem;
+  padding: 0.875rem 1rem;
+  border-radius: 0.75rem;
+  background: #fafbfc;
+  border: 1px solid var(--nd-divider);
+}
+
+.nd-unit .nd-fee-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.nd-unit .nd-fee-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--nd-ink);
+}
+
+.nd-unit .nd-fee-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  max-width: 28rem;
+}
+
+.nd-unit .nd-fee-row label {
+  flex: 1 1 auto;
+}
+
+.nd-unit .nd-fee-row .nd-chip {
+  margin-bottom: 0.6rem;
+}
+
+/* ---------- Endereço ---------- */
+.nd-unit .nd-addr {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.6fr) minmax(0, 1.1fr) minmax(0, 1.1fr);
+  gap: 0.875rem 1rem;
+  align-items: start;
+}
+
+.nd-unit .nd-addr .nd-addr-cep {
+  grid-column: 1;
+}
+
+.nd-unit .nd-addr .nd-addr-uf {
+  grid-column: 2;
+}
+
+.nd-unit .nd-addr .nd-addr-street {
+  grid-column: 1 / span 3;
+}
+
+.nd-unit .nd-addr .nd-addr-number {
+  grid-column: 4;
+}
+
+.nd-unit .nd-addr .nd-addr-complement {
+  grid-column: 1 / span 2;
+}
+
+/* ---------- Horário ---------- */
+.nd-unit .nd-hours {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.nd-unit .nd-hours-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.nd-unit .nd-hours-summary {
+  font-size: 0.875rem;
+  color: var(--nd-ink);
+}
+
+.nd-unit .nd-hours-summary-label {
+  color: var(--nd-text-2);
+}
+
+.nd-unit .nd-hours-table .weekly-hours-table-head {
+  color: var(--nd-text-2);
+}
+
+.nd-unit .nd-hours-table .weekly-hours-table-row {
+  align-items: start;
+}
+
+.nd-unit .nd-hours-day {
+  text-transform: none;
+  font-weight: 500;
+  padding-top: 0.55rem;
+}
+
+.nd-unit .nd-hours-table .is-closed .nd-hours-day {
+  color: var(--nd-text-2);
+}
+
+.nd-unit .nd-hours-cell {
+  display: grid;
+  min-width: 0;
+}
+
+.nd-unit .nd-hours-cell input {
+  width: 100%;
+}
+
+.nd-unit .nd-hours-table .weekly-hours-closed {
+  padding-top: 0.55rem;
+  color: var(--nd-text-2);
+}
+
+/* ---------- Acesso parceiro (listas com divisórias, sem caixas) ---------- */
+.nd-unit .nd-partner-users {
+  display: grid;
+  gap: 1.125rem;
+}
+
+.nd-unit .nd-partner-users-search {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 36rem;
+}
+
+.nd-unit .nd-people--results {
+  margin-top: 0.5rem;
+}
+
+.nd-unit .nd-person--action {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.nd-unit .nd-person-name .nd-chip {
+  margin-left: 0.25rem;
+  vertical-align: middle;
+}
+
+.nd-unit .nd-partner-users-linked {
+  padding-top: 1.125rem;
+  border-top: 1px solid var(--nd-divider);
+}
+
+.nd-unit .nd-partner-users-linked .nd-people {
+  margin-top: 0;
+  border-top: 0;
+}
+
+.nd-unit .nd-partner-users-linked .nd-empty {
+  padding-top: 1.25rem;
+  padding-bottom: 1rem;
+}
+
+/* ---------- Check-ins / Clientes ---------- */
+.nd-unit .nd-unit-list {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.nd-unit .nd-unit-list .nd-table-wrap {
+  margin: 0 -1.25rem;
+  border-top: 1px solid var(--nd-divider);
+}
+
+/* ---------- Fotos ---------- */
+.nd-unit .unit-photo-preview.hero:has(.unit-photo-placeholder) {
+  border: 1px dashed #b8bdcc;
+  background: #fafbfc;
+}
+
+.nd-unit .unit-photo-placeholder {
+  color: var(--nd-text-2);
+}
+
+/* ---------- Zona de exclusão ---------- */
+.nd-danger-zone {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+}
+
+.nd-danger-zone .nd-btn-danger-outline {
+  flex: none;
+  border: 1px solid #f1c4c4;
+  background: #fff;
+  color: #b91c1c;
+}
+
+.nd-danger-zone .nd-btn-danger-outline:hover:not(:disabled) {
+  background: #fdecec;
+  border-color: #e7a5a5;
+  color: #991b1b;
+}
+
+/* ---------- Criação ---------- */
+.nd-unit .nd-create-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.nd-unit .nd-next-step {
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: #f1f3f8;
+  color: #3f4459;
+  font-size: 0.875rem;
+}
+
+/* ---------- Barra fixa de salvar ---------- */
+.nd-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: 0 -4px 16px rgba(23, 20, 43, 0.06);
+}
+
+.nd-savebar-status {
+  margin-right: auto;
+  font-size: 0.8125rem;
+  color: var(--nd-text-2);
+}
+
+.nd-savebar-status b {
+  color: #92400e;
+}
+
+/* ---------- Responsivo ---------- */
+@media (max-width: 960px) {
+  .nd-unit .nd-tabs {
+    padding: 0 0.75rem;
+  }
+
+  .nd-unit .nd-addr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nd-unit .nd-addr .nd-addr-cep,
+  .nd-unit .nd-addr .nd-addr-uf,
+  .nd-unit .nd-addr .nd-addr-number,
+  .nd-unit .nd-addr .nd-addr-complement,
+  .nd-unit .nd-addr .nd-addr-neighborhood,
+  .nd-unit .nd-addr .nd-addr-city {
+    grid-column: auto;
+  }
+
+  .nd-unit .nd-addr .nd-addr-street {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 760px) {
+  .nd-unit .nd-fields,
+  .nd-unit .nd-fiscal-contacts {
+    grid-template-columns: 1fr;
+  }
+
+  .nd-unit .nd-breadcrumbs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .nd-unit .nd-breadcrumbs .breadcrumb-item {
+    flex: none;
+  }
+
+  .nd-unit .nd-breadcrumbs .breadcrumb-current {
+    min-width: 0;
+  }
+
+  .nd-unit .nd-tabs {
+    padding: 0 0.5rem;
+  }
+
+  .nd-unit .nd-tab {
+    padding: 0.75rem 0.7rem;
+    min-height: 2.75rem;
+  }
+
+  .nd-unit .nd-tabpanel {
+    padding-top: 0.875rem;
+  }
+
+  .nd-unit .nd-fiscal > summary {
+    flex-wrap: wrap;
+  }
+
+  .nd-unit .nd-fiscal .nd-summary-meta {
+    order: 3;
+    flex-basis: 100%;
+    white-space: normal;
+  }
+
+  .nd-unit .nd-hours-table .weekly-hours-table-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--nd-divider);
+  }
+
+  .nd-unit .nd-hours-table .weekly-hours-table-row:last-child {
+    border-bottom: 0;
+  }
+
+  .nd-unit .nd-hours-day {
+    grid-column: 1 / -1;
+    font-weight: 600;
+    padding-top: 0;
+  }
+
+  .nd-unit .nd-hours-table .weekly-hours-closed {
+    grid-column: 1 / -1;
+    padding-top: 0;
+    min-height: 2.5rem;
+  }
+
+  .nd-unit .nd-hours-head .btn-sm {
+    min-height: 2.5rem;
+  }
+
+  .nd-unit .nd-switch-track {
+    margin-top: 0.1rem;
+  }
+
+  .nd-unit .nd-unit-list .nd-table-wrap {
+    margin: 0;
+    border-top: 0;
+  }
+
+  .nd-unit .nd-unit-list .nd-table tr {
+    margin: 0.75rem 0;
+  }
+
+  .nd-unit .nd-fee-row {
+    max-width: none;
+  }
+
+  .nd-savebar {
+    flex-wrap: wrap;
+    padding: 0.625rem 0.875rem calc(0.625rem + env(safe-area-inset-bottom));
+    border-radius: 0.875rem 0.875rem 0 0;
+  }
+
+  .nd-savebar-status {
+    flex-basis: 100%;
+  }
+
+  .nd-savebar .btn-ghost,
+  .nd-savebar .btn-primary {
+    flex: 1 1 0;
+    min-height: 2.5rem;
+  }
+
+  .nd-danger-zone {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nd-danger-zone .nd-btn-danger-outline {
+    min-height: 2.5rem;
+  }
+
+  .nd-unit .nd-person--action .btn-sm {
+    min-height: 2.5rem;
+  }
+}

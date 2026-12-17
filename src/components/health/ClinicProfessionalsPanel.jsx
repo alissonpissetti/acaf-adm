@@ -1,6 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Mail } from 'lucide-react';
-import { CrudListShell } from '../crud/CrudListShell.jsx';
+import { AppLoading } from '../crud/AppLoading.jsx';
+import { CrudRowActions } from '../crud/CrudRowActions.jsx';
+import {
+  NdChip,
+  NdCount,
+  NdEmptyState,
+  NdListFoot,
+  NdSearchField,
+  NdSortSelect,
+} from '../networks/NetworkDetailParts.jsx';
+import { initialsOf } from '../../utils/networkDetailFormat.js';
 import { CurrencyBrlInput } from '../CurrencyBrlInput.jsx';
 import { useCrudList } from '../../crud/useCrudList.js';
 import { LIST_PREFERENCE_KEYS } from '../../utils/listPreferencesStorage.js';
@@ -14,6 +24,7 @@ import {
 import { partnerVerticalCopy } from '../../utils/partnerVerticalCopy.js';
 import { useFlashMessage } from '../flash/FlashMessageProvider.jsx';
 import { appConfirm } from '../confirm/appConfirm.js';
+import { ClinicStaffSection } from './ClinicStaffSection.jsx';
 
 function formatBrl(value) {
   const n = Number(value);
@@ -27,6 +38,17 @@ function statusLabel(status) {
   if (status === 'removed') return { text: 'Removido', tone: 'badge-muted' };
   return { text: status ?? '—', tone: 'badge-muted' };
 }
+
+function statusTone(status) {
+  if (status === 'active') return 'success';
+  if (status === 'pending') return 'warning';
+  return 'muted';
+}
+
+const VIEW_SORT_OPTIONS = [
+  { key: 'displayName', direction: 'asc', label: 'Nome (A–Z)' },
+  { key: 'displayName', direction: 'desc', label: 'Nome (Z–A)' },
+];
 
 function submitLabelForLookup(emailLookup) {
   if (!emailLookup || emailLookup.status === 'empty' || emailLookup.status === 'invalid') {
@@ -44,12 +66,15 @@ export function ClinicProfessionalsPanel({
   busy,
   onOpenAgenda,
   onProfessionalsChanged,
+  /** Recebe as linhas carregadas (inclui removidos) — usado no resumo do cabeçalho da clínica. */
+  onRowsLoaded,
 }) {
   const copy = partnerVerticalCopy('health');
   const flash = useFlashMessage();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [addOpen, setAddOpen] = useState(false);
+  const [staffOpen, setStaffOpen] = useState(false);
   const [addBusy, setAddBusy] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
@@ -97,6 +122,12 @@ export function ClinicProfessionalsPanel({
   useEffect(() => {
     void load();
   }, [load]);
+
+  const onRowsLoadedRef = useRef(onRowsLoaded);
+  onRowsLoadedRef.current = onRowsLoaded;
+  useEffect(() => {
+    if (!loading) onRowsLoadedRef.current?.(rows);
+  }, [rows, loading]);
 
   useEffect(() => {
     const trimmed = email.trim();
@@ -216,199 +247,307 @@ export function ClinicProfessionalsPanel({
     ? 'Verificando e-mail na plataforma…'
     : emailLookup?.message ?? null;
 
-  return (
-    <section className="panel clinic-professionals-panel">
-      <div className="panel-header">
-        <div>
-          <h2>{copy.unitsPanelTitle}</h2>
-          <p className="muted clinic-professionals-panel-lead">{copy.professionalsPanelLead}</p>
-        </div>
-        <span className="panel-meta">{list.totalItems} registro(s)</span>
-        {!readOnly ? (
-          <button
-            type="button"
-            className="btn-primary btn-sm"
-            disabled={busy || addBusy}
-            onClick={() => setAddOpen((v) => !v)}
-          >
-            {addOpen ? 'Fechar formulário' : copy.addUnit}
-          </button>
-        ) : null}
-      </div>
-
-      {addOpen && !readOnly ? (
-        <form className="panel-body clinic-professionals-add-form" onSubmit={(ev) => void submitAdd(ev)}>
-          <h3 className="form-section-title">Novo profissional</h3>
-          <p className="muted clinic-professionals-form-intro">
-            Com e-mail, identificamos conta existente na plataforma ou criamos convite para novo login no{' '}
-            <strong>portal movly.saúde</strong> (acesso como profissional).
-          </p>
-          <div className="form-grid clinic-professionals-add-grid">
-            <label>
-              <span>Nome de exibição</span>
-              <input
-                className="input"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                required
-                disabled={addBusy}
-                placeholder="Como aparece no app e na agenda"
+  {
+    const editing = !readOnly;
+    const total = activeRows.length;
+    const trimmedQuery = list.query.trim();
+    const openAgenda = onOpenAgenda ? (row) => onOpenAgenda(row.unitId) : null;
+    const showActions = editing || Boolean(openAgenda);
+    const footLabel = trimmedQuery
+      ? `${list.totalItems} de ${total} profissionais`
+      : total === 1
+        ? '1 profissional'
+        : `${total} profissionais`;
+    const addButton = editing ? (
+      <>
+        <button
+          type="button"
+          className="btn-primary btn-sm"
+          disabled={busy || addBusy}
+          onClick={() => {
+            setStaffOpen(false);
+            setAddOpen((v) => !v);
+          }}
+        >
+          {addOpen ? 'Fechar formulário' : copy.addUnit}
+        </button>
+        <button
+          type="button"
+          className="btn-ghost btn-sm"
+          disabled={busy || addBusy}
+          onClick={() => {
+            setAddOpen(false);
+            setStaffOpen((v) => !v);
+          }}
+        >
+          {staffOpen ? 'Fechar secretária' : 'Adicionar secretária'}
+        </button>
+      </>
+    ) : null;
+    return (
+      <section className="nd-card clinic-professionals-panel" aria-labelledby="nd-professionals-title">
+        <div className="nd-card-head">
+          <h2 id="nd-professionals-title" className="nd-card-title">
+            {copy.unitsPanelTitle}
+            {!loading ? (
+              <NdCount
+                total={total}
+                filtered={list.totalItems}
+                query={list.query}
+                nounSingular="profissional"
+                nounPlural="profissionais"
               />
-            </label>
-            <label className="field-span-full clinic-professionals-email-field">
-              <span>E-mail</span>
-              <input
-                className="input"
-                type="email"
-                placeholder="Opcional — recomendado para convite ou vínculo"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={addBusy}
-                autoComplete="off"
-              />
-              {emailHint ? (
-                <small
-                  className={`muted currency-brl-hint${
-                    emailLookup?.status === 'invalid' ? ' error-text' : ''
-                  }`}
-                >
-                  {emailHint}
-                </small>
+            ) : null}
+          </h2>
+          {total > 0 || addButton ? (
+            <div className="nd-card-tools">
+              {total > 0 ? (
+                <>
+                  <NdSearchField
+                    value={list.query}
+                    onChange={list.onQueryChange}
+                    placeholder={copy.unitsSearchPlaceholder}
+                  />
+                  <NdSortSelect
+                    options={VIEW_SORT_OPTIONS}
+                    sortKey={list.sortKey}
+                    sortDirection={list.sortDirection}
+                    onChange={list.setSort}
+                  />
+                </>
               ) : null}
-            </label>
-            <div className="field-span-full">
-              <CurrencyBrlInput
-                label="Preço da consulta no app"
-                hint="Valor cobrado ao paciente por agendamento (definido aqui; não há configuração separada de «diárias»)."
-                value={consultPrice}
-                min={0}
-                max={9999.99}
-                disabled={addBusy}
-                onChange={setConsultPrice}
-              />
+              {addButton}
             </div>
-            <div className="field-span-full form-actions">
-              <button type="submit" className="btn-primary btn-sm" disabled={addBusy}>
-                {addBusy ? 'Salvando…' : submitLabelForLookup(emailLookup)}
+          ) : null}
+        </div>
+        {total > 0 ? (
+          <p className="muted clinic-professionals-access-note">
+            Cada profissional mantém o próprio login e o Google Agenda conectado por ele. Os{' '}
+            <strong>gestores da clínica</strong> acessam o portal movly.saúde e
+            alternam entre as agendas de todos os profissionais para consultar, marcar, reagendar e
+            cancelar consultas — sem precisar da conta Google de cada um.
+          </p>
+        ) : null}
+        {addOpen && !readOnly ? (
+          <form className="panel-body clinic-professionals-add-form" onSubmit={(ev) => void submitAdd(ev)}>
+            <h3 className="form-section-title">Novo profissional</h3>
+            <p className="muted clinic-professionals-form-intro">
+              Com e-mail, identificamos conta existente na plataforma ou criamos convite para novo login no{' '}
+              <strong>portal movly.saúde</strong> (acesso como profissional).
+            </p>
+            <div className="form-grid clinic-professionals-add-grid">
+              <label>
+                <span>Nome de exibição</span>
+                <input
+                  className="input"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  required
+                  disabled={addBusy}
+                  placeholder="Como aparece no app e na agenda"
+                />
+              </label>
+              <label className="field-span-full clinic-professionals-email-field">
+                <span>E-mail</span>
+                <input
+                  className="input"
+                  type="email"
+                  placeholder="Opcional — recomendado para convite ou vínculo"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={addBusy}
+                  autoComplete="off"
+                />
+                {emailHint ? (
+                  <small
+                    className={`muted currency-brl-hint${
+                      emailLookup?.status === 'invalid' ? ' error-text' : ''
+                    }`}
+                  >
+                    {emailHint}
+                  </small>
+                ) : null}
+              </label>
+              <div className="field-span-full">
+                <CurrencyBrlInput
+                  label="Preço da consulta no app"
+                  hint="Valor cobrado ao paciente por agendamento (definido aqui; não há configuração separada de «diárias»)."
+                  value={consultPrice}
+                  min={0}
+                  max={9999.99}
+                  disabled={addBusy}
+                  onChange={setConsultPrice}
+                />
+              </div>
+              <div className="field-span-full form-actions">
+                <button type="submit" className="btn-primary btn-sm" disabled={addBusy}>
+                  {addBusy ? 'Salvando…' : submitLabelForLookup(emailLookup)}
+                </button>
+              </div>
+            </div>
+          </form>
+        ) : null}
+
+        {inviteUrl ? (
+          <div className="panel-body solo-health-invite-bar">
+            <p className="muted solo-health-invite-bar__label">
+              Link de onboarding (portal movly.saúde · válido 14 dias)
+            </p>
+            <div className="network-partner-invite-url-row">
+              <input className="input network-partner-invite-url-input" readOnly value={inviteUrl} />
+              <button type="button" className="btn-ghost btn-sm" onClick={() => void copyInvite()}>
+                Copiar
+              </button>
+              <a className="btn-ghost btn-sm" href={inviteUrl} target="_blank" rel="noopener noreferrer">
+                Abrir
+              </a>
+              <button type="button" className="btn-ghost btn-sm" onClick={() => setInviteUrl('')}>
+                Fechar
               </button>
             </div>
           </div>
-        </form>
-      ) : null}
+        ) : null}
 
-      {inviteUrl ? (
-        <div className="panel-body solo-health-invite-bar">
-          <p className="muted solo-health-invite-bar__label">
-            Link de onboarding (portal movly.saúde · válido 14 dias)
-          </p>
-          <div className="network-partner-invite-url-row">
-            <input className="input network-partner-invite-url-input" readOnly value={inviteUrl} />
-            <button type="button" className="btn-ghost btn-sm" onClick={() => void copyInvite()}>
-              Copiar
-            </button>
-            <a className="btn-ghost btn-sm" href={inviteUrl} target="_blank" rel="noopener noreferrer">
-              Abrir
-            </a>
-            <button type="button" className="btn-ghost btn-sm" onClick={() => setInviteUrl('')}>
-              Fechar
-            </button>
-          </div>
-        </div>
-      ) : null}
+        {loading || busy ? (
+          <AppLoading label="Carregando profissionais…" />
+        ) : total === 0 ? (
+          <NdEmptyState
+            icon="health"
+            title="Nenhum profissional nesta clínica"
+            text={
+              editing
+                ? 'Adicione um profissional ou aguarde o vínculo feito pelo gestor da clínica no portal.'
+                : 'Os profissionais aparecem aqui quando forem vinculados pelo gestor da clínica no portal.'
+            }
+            action={
+              editing && !addOpen ? (
+                <button type="button" className="btn-primary btn-sm" disabled={busy || addBusy} onClick={() => setAddOpen(true)}>
+                  {copy.addUnit}
+                </button>
+              ) : null
+            }
+          />
+        ) : list.totalItems === 0 ? (
+          <NdEmptyState
+            icon="health"
+            title={`Nenhum resultado para «${trimmedQuery}»`}
+            action={
+              <button type="button" className="btn-ghost btn-sm" onClick={() => list.onQueryChange('')}>
+                Limpar busca
+              </button>
+            }
+          />
+        ) : (
+          <>
+            <div className="nd-table-wrap">
+              <table className="nd-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{copy.unitColumnLabel}</th>
+                    <th scope="col">Vínculo</th>
+                    <th scope="col" title="Login no portal parceiro saúde">
+                      Portal
+                    </th>
+                    <th scope="col" title="Visibilidade no app do paciente">
+                      App
+                    </th>
+                    <th scope="col" className="nd-num">
+                      Consulta
+                    </th>
+                    {showActions ? (
+                      <th scope="col" className="nd-td-actions">
+                        <span className="sr-only">Ações</span>
+                      </th>
+                    ) : null}
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.rows.map((row) => {
+                    const lbl = statusLabel(row.status);
+                    return (
+                      <tr
+                        key={row.id}
+                        className={openAgenda ? 'nd-row-clickable' : undefined}
+                        onClick={openAgenda ? () => openAgenda(row) : undefined}
+                      >
+                        <td className="nd-td-main">
+                          <span className="nd-entity">
+                            <span className="nd-avatar" aria-hidden="true">
+                              {initialsOf(row.displayName)}
+                            </span>
+                            <span>
+                              <span className="nd-entity-name">{row.displayName}</span>
+                              <span className="nd-entity-sub">{row.specialtiesLabel || 'Sem especialidade'}</span>
+                            </span>
+                          </span>
+                        </td>
+                        <td data-label="Vínculo">
+                          <NdChip tone={statusTone(row.status)}>{lbl.text}</NdChip>
+                        </td>
+                        <td data-label="Portal">
+                          <NdChip tone={row.hasLogin ? 'success' : 'muted'}>
+                            {row.hasLogin ? 'Com login' : 'Sem login'}
+                          </NdChip>
+                        </td>
+                        <td data-label="App">
+                          <NdChip tone={row.visibleInApp ? 'success' : 'muted'}>
+                            {row.visibleInApp ? 'Visível' : 'Oculto'}
+                          </NdChip>
+                        </td>
+                        <td data-label="Consulta" className="nd-num">
+                          {formatBrl(row.dailyPassPrice)}
+                        </td>
+                        {showActions ? (
+                          <td className="nd-td-actions">
+                            {editing ? (
+                              <CrudRowActions
+                                onEdit={openAgenda ? () => openAgenda(row) : undefined}
+                                onDelete={() => void handleRemove(row)}
+                              >
+                                {!row.hasLogin && row.status !== 'removed' ? (
+                                  <button
+                                    type="button"
+                                    className="crud-icon-btn"
+                                    title="Gerar link de convite"
+                                    aria-label="Gerar link de convite"
+                                    onClick={(ev) => {
+                                      ev.stopPropagation();
+                                      void handleResendInvite(row);
+                                    }}
+                                  >
+                                    <Mail size={15} strokeWidth={2} aria-hidden="true" />
+                                  </button>
+                                ) : null}
+                              </CrudRowActions>
+                            ) : (
+                              <CrudRowActions onView={() => openAgenda(row)} />
+                            )}
+                          </td>
+                        ) : null}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <NdListFoot
+              label={footLabel}
+              page={list.page}
+              pageSize={list.pageSize}
+              totalItems={list.totalItems}
+              totalPages={list.totalPages}
+              onPageChange={list.setPage}
+            />
+          </>
+        )}
 
-      <CrudListShell
-        embedded
-        loading={loading || busy}
-        query={list.query}
-        onQueryChange={list.onQueryChange}
-        searchPlaceholder={copy.unitsSearchPlaceholder}
-        sortKey={list.sortKey}
-        sortDirection={list.sortDirection}
-        onSortChange={list.setSort}
-        sortOptions={[{ key: 'displayName', direction: 'asc', label: 'Nome (A–Z)' }]}
-        page={list.page}
-        pageSize={list.pageSize}
-        totalItems={list.totalItems}
-        totalPages={list.totalPages}
-        onPageChange={list.setPage}
-        onPageSizeChange={list.onPageSizeChange}
-        emptyMessage={copy.unitsEmptyMessage}
-        tableClassName="clinic-professionals-table"
-        columns={[
-          {
-            key: 'displayName',
-            label: copy.unitColumnLabel,
-            className: 'data-table-cell-wrap data-table-col-prof-name',
-            render: (row) => <strong className="clinic-professional-name">{row.displayName}</strong>,
-          },
-          {
-            key: 'specialties',
-            label: 'Especialidades',
-            className: 'data-table-cell-wrap data-table-col-prof-specs',
-            render: (row) => row.specialtiesLabel || '—',
-          },
-          {
-            key: 'status',
-            label: 'Vínculo',
-            className: 'data-table-col-status',
-            render: (row) => {
-              const lbl = statusLabel(row.status);
-              return <span className={`badge ${lbl.tone}`}>{lbl.text}</span>;
-            },
-          },
-          {
-            key: 'hasLogin',
-            label: 'Portal',
-            className: 'data-table-col-portal',
-            headerHint: 'Login no portal parceiro saúde',
-            render: (row) => (
-              <span className={`badge ${row.hasLogin ? 'badge-success' : 'badge-muted'}`}>
-                {row.hasLogin ? 'Com login' : 'Sem login'}
-              </span>
-            ),
-          },
-          {
-            key: 'visibleInApp',
-            label: 'App',
-            className: 'data-table-col-app',
-            render: (row) => (
-              <span className={`badge ${row.visibleInApp ? 'badge-success' : 'badge-muted'}`}>
-                {row.visibleInApp ? 'Visível' : 'Oculto'}
-              </span>
-            ),
-          },
-          {
-            key: 'dailyPassPrice',
-            label: 'Preço',
-            className: 'data-table-cell-numeric data-table-col-price',
-            render: (row) => formatBrl(row.dailyPassPrice),
-          },
-        ]}
-        rows={list.rows}
-        onView={readOnly && onOpenAgenda ? (row) => onOpenAgenda(row.unitId) : undefined}
-        onEdit={!readOnly && onOpenAgenda ? (row) => onOpenAgenda(row.unitId) : undefined}
-        onDelete={!readOnly ? (row) => void handleRemove(row) : undefined}
-        canManage={!readOnly}
-        renderActionsExtra={
-          !readOnly
-            ? (row) =>
-                !row.hasLogin && row.status !== 'removed' ? (
-                  <button
-                    type="button"
-                    className="crud-icon-btn"
-                    title="Gerar link de convite"
-                    aria-label="Gerar link de convite"
-                    onClick={(ev) => {
-                      ev.stopPropagation();
-                      void handleResendInvite(row);
-                    }}
-                  >
-                    <Mail size={15} strokeWidth={2} aria-hidden="true" />
-                  </button>
-                ) : null
-            : null
-        }
-      />
-    </section>
-  );
+        <ClinicStaffSection
+          networkId={networkId}
+          readOnly={readOnly}
+          formOpen={staffOpen}
+          onFormOpenChange={setStaffOpen}
+        />
+      </section>
+    );
+  }
 }

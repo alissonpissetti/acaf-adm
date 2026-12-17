@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { appConfirm } from './confirm/appConfirm.js';
 import { SuccessFlashEffect } from './flash/FlashMessageProvider.jsx';
 import { cancelUnitCheckIn, getUnitCheckIns } from '../api/admin.js';
+import { NdChip } from './networks/NetworkDetailParts.jsx';
 
 function formatCheckInTime(iso) {
   if (!iso) return '—';
@@ -67,44 +68,54 @@ export function UnitCheckInsField({ unitId, disabled }) {
   };
 
   if (loading) {
-    return <p className="muted">Carregando check-ins de hoje…</p>;
+    return <p className="nd-empty-inline">Carregando check-ins de hoje…</p>;
   }
 
   return (
-    <div className="unit-checkins-field">
-      <p className="muted">
-        Check-ins registrados hoje nesta unidade. Use cancelar para liberar novos testes no app.
+    <div className="unit-checkins-field nd-unit-list">
+      <p className="nd-row-sub nd-unit-list-help">
+        Check-ins registrados hoje nesta unidade. Cancelar libera um novo check-in no app.
       </p>
 
       {entries.length === 0 ? (
-        <p className="muted">Nenhum check-in hoje nesta unidade.</p>
+        <p className="nd-empty-inline">Nenhum check-in hoje nesta unidade.</p>
       ) : (
-        <div className="table-wrap table-wrap-responsive">
-          <table className="data-table">
+        <div className="nd-table-wrap">
+          <table className="nd-table">
             <thead>
               <tr>
-                <th>Horário</th>
-                <th>Aluno</th>
-                <th>Tipo</th>
-                <th>Código</th>
-                <th />
+                <th scope="col">Aluno</th>
+                <th scope="col">Horário</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Código</th>
+                <th scope="col" className="nd-td-actions">
+                  <span className="sr-only">Ações</span>
+                </th>
               </tr>
             </thead>
             <tbody>
               {entries.map((row) => (
                 <tr key={row.id}>
+                  <td className="nd-td-main">
+                    <span className="nd-entity-name">{row.holderName || '—'}</span>
+                  </td>
                   <td data-label="Horário">{formatCheckInTime(row.validatedAt)}</td>
-                  <td data-label="Aluno">{row.holderName}</td>
-                  <td data-label="Tipo">{typeLabel(row.type)}</td>
-                  <td data-label="Código" className="mono">{row.code}</td>
-                  <td data-label="Ação">
+                  <td data-label="Tipo">
+                    <NdChip tone="muted" dot={false}>
+                      {typeLabel(row.type)}
+                    </NdChip>
+                  </td>
+                  <td data-label="Código" className="mono">
+                    {row.code}
+                  </td>
+                  <td className="nd-td-actions">
                     <button
                       type="button"
-                      className="btn-ghost btn-sm unit-checkin-cancel"
+                      className="btn-ghost btn-sm btn-danger unit-checkin-cancel"
                       disabled={disabled || busyId === row.id}
                       onClick={() => onCancel(row.id)}
                     >
-                      {busyId === row.id ? 'Cancelando…' : 'Cancelar'}
+                      {busyId === row.id ? 'Cancelando…' : 'Cancelar check-in'}
                     </button>
                   </td>
                 </tr>
@@ -115,7 +126,11 @@ export function UnitCheckInsField({ unitId, disabled }) {
       )}
 
       <SuccessFlashEffect message={message} />
-      {error ? <p className="error-text">{error}</p> : null}
+      {error ? (
+        <p className="nd-field-error" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

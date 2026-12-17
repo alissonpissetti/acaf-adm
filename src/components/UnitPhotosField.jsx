@@ -98,7 +98,7 @@ export function UnitPhotosField({ unitId, heroPhoto, galleryPhotos, onChange, di
                 alt="Capa da unidade"
               />
             ) : (
-              <span className="unit-photo-placeholder">Sem foto</span>
+              <span className="unit-photo-placeholder">Sem foto de capa</span>
             )}
           </div>
           <div className="unit-photo-actions">
@@ -172,6 +172,7 @@ export function UnitPhotosField({ unitId, heroPhoto, galleryPhotos, onChange, di
                 className="unit-photo-gallery-add"
                 onClick={() => galleryInputRef.current?.click()}
                 disabled={disabled || busy}
+                aria-label="Adicionar fotos à galeria"
               >
                 +
               </button>
@@ -186,7 +187,9 @@ export function UnitPhotosField({ unitId, heroPhoto, galleryPhotos, onChange, di
             >
               Adicionar fotos
             </button>
-            <small className="muted">PNG, JPG ou WEBP · até 5 MB cada</small>
+            <small className="muted">
+              {galleryCount === 0 ? 'Adicione até ' + MAX_GALLERY + ' fotos. ' : ''}PNG, JPG ou WEBP · até 5 MB cada
+            </small>
           </div>
           <input
             ref={galleryInputRef}
@@ -200,8 +203,14 @@ export function UnitPhotosField({ unitId, heroPhoto, galleryPhotos, onChange, di
         </div>
       </div>
 
-      {busy ? <p className="muted unit-photos-status">Enviando fotos…</p> : null}
-      {error ? <p className="error-text">{error}</p> : null}
+      <p className="muted unit-photos-status" aria-live="polite">
+        {busy ? 'Enviando fotos…' : ''}
+      </p>
+      {error ? (
+        <p className="error-text" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }

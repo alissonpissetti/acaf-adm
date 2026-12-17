@@ -10,16 +10,16 @@ import {
   createPartnerOnboardingInvite,
   sendPartnerOnboardingInviteEmail,
   createHealthClinicManagerInvite,
+  listHealthClinicManagers,
+  removeHealthClinicManager,
 } from '../api/admin.js';
 import { Link } from 'react-router-dom';
 import { CrudAlerts } from '../components/crud/CrudAlerts.jsx';
-import { CrudFormActions, CrudViewActions } from '../components/crud/CrudFormActions.jsx';
-import { CrudListShell } from '../components/crud/CrudListShell.jsx';
+import { CrudFormActions } from '../components/crud/CrudFormActions.jsx';
 import { NetworkIdentityFields } from '../components/NetworkIdentityFields.jsx';
 import { NetworkLogoField } from '../components/NetworkLogoField.jsx';
 import { NetworkContactFields } from '../components/NetworkContactFields.jsx';
 import { NetworkSocialFields } from '../components/NetworkSocialFields.jsx';
-import { PageHeader } from '../components/PageHeader.jsx';
 import { confirmCrudDelete } from '../crud/crudUtils.js';
 import { useCrudList } from '../crud/useCrudList.js';
 import { LIST_PREFERENCE_KEYS } from '../utils/listPreferencesStorage.js';
@@ -27,7 +27,7 @@ import { formatUnitLocation } from '../utils/address.js';
 import { formatTodayHours } from '../utils/weeklySchedule.js';
 import { networkSocialFromNetwork } from '../utils/networkSocial.js';
 import { formatCnpjFromDigits } from '../utils/cnpj.js';
-import { formatMobilePhoneInput, formatMobilePhoneDisplay, normalizeMobilePhone } from '../utils/person.js';
+import { formatMobilePhoneDisplay, normalizeMobilePhone } from '../utils/person.js';
 import { appConfirm } from '../components/confirm/appConfirm.js';
 import { useFlashMessage } from '../components/flash/FlashMessageProvider.jsx';
 import { formatPercentPtBr, parseOptionalPercent } from '../utils/parsePercentInput.js';
@@ -35,8 +35,25 @@ import { partnerContactsFromNetwork, payloadPartnerContacts } from '../utils/net
 import { PayerMembershipFeesSection } from '../components/PayerMembershipFeesSection.jsx';
 import { partnerVerticalCopy } from '../utils/partnerVerticalCopy.js';
 import { ClinicProfessionalsPanel } from '../components/health/ClinicProfessionalsPanel.jsx';
+import { AppLoading } from '../components/crud/AppLoading.jsx';
+import { CrudRowActions } from '../components/crud/CrudRowActions.jsx';
+import {
+  NdChip,
+  NdCount,
+  NdEmptyState,
+  NdListFoot,
+  NdSearchField,
+  NdSortSelect,
+  NetworkDetailHeader,
+  NetworkReadonlyDetails,
+  PartnerPortalSection,
+} from '../components/networks/NetworkDetailParts.jsx';
+import { initialsOf } from '../utils/networkDetailFormat.js';
 import '../styles/network-partner-invites.css';
 import '../styles/partner-edit.css';
+import '../styles/network-detail-view.css';
+
+const EDIT_FORM_ID = 'network-edit-form';
 
 function acafCatalogLabel(unit) {
   const meta = unit?.acafAssociate;
@@ -49,6 +66,12 @@ function acafCatalogLabel(unit) {
   }
   return { text: 'No app', tone: 'success' };
 }
+
+const UNIT_VIEW_SORT_OPTIONS = [
+  { key: 'unitName', direction: 'asc', label: 'Nome (A–Z)' },
+  { key: 'unitName', direction: 'desc', label: 'Nome (Z–A)' },
+  { key: 'city', direction: 'asc', label: 'Cidade (A–Z)' },
+];
 
 function NetworkUnitsPanel({
   networkId,
@@ -185,180 +208,206 @@ function NetworkUnitsPanel({
       </div>
     ) : null;
 
-  return (
-    <section className="panel">
-      <div className="panel-header">
-        <h2>{copy.unitsPanelTitle}</h2>
-        <span className="panel-meta">{list.totalItems} registro(s)</span>
-        {!readOnly && onAddUnit ? (
-          <button type="button" className="btn-primary btn-sm" onClick={onAddUnit} disabled={busy}>
-            {copy.addUnit}
-          </button>
-        ) : null}
-      </div>
-      <CrudListShell
-        embedded
-        loading={loading || busy}
-        query={list.query}
-        onQueryChange={list.onQueryChange}
-        searchPlaceholder={copy.unitsSearchPlaceholder}
-        sortKey={list.sortKey}
-        sortDirection={list.sortDirection}
-        onSortChange={list.setSort}
-        sortOptions={[
-          { key: 'unitName', direction: 'asc', label: 'Nome (A–Z)' },
-          { key: 'unitName', direction: 'desc', label: 'Nome (Z–A)' },
-          { key: 'city', direction: 'asc', label: 'Cidade (A–Z)' },
-        ]}
-        page={list.page}
-        pageSize={list.pageSize}
-        totalItems={list.totalItems}
-        totalPages={list.totalPages}
-        onPageChange={list.setPage}
-        onPageSizeChange={list.onPageSizeChange}
-        tableFooter={detachBar}
-        selection={
-          readOnly || !networkId
-            ? null
-            : {
-                selectedIds,
-                onToggleRow: toggleRow,
-                onTogglePage: togglePage,
-              }
-        }
-        emptyMessage={copy.unitsEmptyMessage}
-        tableClassName="network-units-table"
-        columns={[
-          {
-            key: 'unitName',
-            label: copy.unitColumnLabel,
-            className: 'data-table-cell-wrap data-table-col-unit-name',
-            render: (row) => <strong className="network-unit-name">{row.unitName}</strong>,
-          },
-          {
-            key: 'acafAssociateCnpj',
-            label: 'CNPJ',
-            headerHint: 'CNPJ cadastral da unidade (planilha ou manual).',
-            className: 'data-table-cell-numeric data-table-col-unit-cnpj',
-            render: (row) => {
-              const d = row.acafAssociate?.cnpj;
-              return d ? formatCnpjFromDigits(d) : '—';
-            },
-          },
-          {
-            key: 'acafCatalog',
-            label: 'Catálogo app',
-            headerAbbr: 'App',
-            headerHint: 'Presença da unidade no catálogo do aplicativo.',
-            className: 'data-table-col-unit-catalog',
-            render: (row) => {
-              const lbl = acafCatalogLabel(row);
-              if (!lbl) return '—';
-              const cls =
-                lbl.tone === 'success'
-                  ? 'badge-success'
-                  : lbl.tone === 'warning'
-                    ? 'badge-warning'
-                    : 'badge-muted';
-              return <span className={`badge ${cls}`}>{lbl.text}</span>;
-            },
-          },
-          {
-            key: 'location',
-            label: 'Localização',
-            headerAbbr: 'Local',
-            headerHint: isHealthNetwork
-              ? 'Cidade e bairro do ponto.'
-              : 'Cidade e bairro da unidade.',
-            className: 'data-table-cell-wrap data-table-col-unit-location',
-            render: (row) => (
-              <span className="network-unit-location">{formatUnitLocation(row)}</span>
-            ),
-          },
-          {
-            key: 'hours',
-            label: 'Horário',
-            headerAbbr: 'Hor.',
-            headerHint: 'Horário de funcionamento hoje.',
-            className: 'data-table-col-unit-hours',
-            render: (row) => formatTodayHours(row),
-          },
-          ...(!isHealthNetwork
-            ? [
-                {
-                  key: 'primaryMemberCount',
-                  label: 'Academia principal',
-                  headerAbbr: 'Principal',
-                  headerHint: 'Alunos do app com esta unidade como academia principal.',
-                  className: 'data-table-cell-numeric data-table-col-unit-primary',
-                  render: (row) => (
-                    <span className="badge badge-muted" title="Usuários do app com esta unidade como principal">
-                      {row.primaryMemberCount ?? 0}
-                    </span>
-                  ),
-                },
-              ]
-            : []),
-          {
-            key: 'dailyPassActive',
-            label: isHealthNetwork ? 'Consulta' : 'Diária',
-            headerHint: isHealthNetwork
-              ? 'Diária/consulta ativa ou inativa neste ponto.'
-              : 'Diária ativa ou inativa nesta unidade.',
-            className: 'data-table-col-unit-daily',
-            render: (row) => (
-              <span className={`badge ${row.dailyPassActive ? 'badge-success' : 'badge-muted'}`}>
-                {row.dailyPassActive ? 'Ativa' : 'Inativa'}
-              </span>
-            ),
-          },
-        ]}
-        rows={list.rows}
-        onView={(row) => onEditUnit(row.id)}
-        onEdit={!readOnly ? (row) => onEditUnit(row.id) : undefined}
-        onDelete={canRemoveUnits ? handleDelete : undefined}
-        canManage
-      />
-    </section>
-  );
-}
-
-function PartnerInviteLinkRow({ linkMeta, onCopy }) {
-  const statusLabel = linkMeta.used ? 'Utilizado' : linkMeta.expired ? 'Expirado' : 'Ativo';
-  const statusClass = linkMeta.used
-    ? 'badge-muted'
-    : linkMeta.expired
-      ? 'badge-warning'
-      : 'badge-success';
-  const expiresLabel = linkMeta.expiresAt
-    ? new Date(linkMeta.expiresAt).toLocaleString('pt-BR')
-    : null;
-  return (
-    <div className="network-partner-invite-link">
-      <div className="network-partner-invite-url-row">
-        <span className={`badge badge-sm ${statusClass}`}>{statusLabel}</span>
-        {expiresLabel ? (
-          <span className="network-partner-invite-expires muted" title="Validade do link">
-            até {expiresLabel}
-          </span>
-        ) : null}
-      </div>
-      <div className="network-partner-invite-url-row">
-        <input
-          className="input network-partner-invite-url-input"
-          readOnly
-          value={linkMeta.inviteUrl}
-          aria-label="Link do convite"
-        />
-        <button type="button" className="btn-ghost btn-sm" onClick={() => void onCopy()}>
-          Copiar
-        </button>
-        <a className="btn-ghost btn-sm" href={linkMeta.inviteUrl} target="_blank" rel="noopener noreferrer">
-          Abrir
-        </a>
-      </div>
-    </div>
-  );
+  {
+    const editing = !readOnly;
+    const selectable = editing && Boolean(networkId);
+    const total = units.length;
+    const trimmedQuery = list.query.trim();
+    const openUnit = onEditUnit ? (row) => onEditUnit(row.id) : null;
+    const showActions = Boolean(openUnit) && (editing || readOnly);
+    const pageIds = list.rows.map((r) => r.id).filter(Boolean);
+    const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.has(id));
+    const somePageSelected = !allPageSelected && pageIds.some((id) => selectedIds.has(id));
+    const footLabel = trimmedQuery
+      ? `${list.totalItems} de ${total} unidades`
+      : total === 1
+        ? '1 unidade'
+        : `${total} unidades`;
+    return (
+      <section className="nd-card" aria-labelledby="nd-units-title">
+        <div className="nd-card-head">
+          <h2 id="nd-units-title" className="nd-card-title">
+            {copy.unitsPanelTitle}
+            {!loading ? (
+              <NdCount
+                total={total}
+                filtered={list.totalItems}
+                query={list.query}
+                nounSingular="unidade"
+                nounPlural="unidades"
+              />
+            ) : null}
+          </h2>
+          {total > 0 || (editing && onAddUnit) ? (
+            <div className="nd-card-tools">
+              {total > 0 ? (
+                <>
+                  <NdSearchField
+                    value={list.query}
+                    onChange={list.onQueryChange}
+                    placeholder={copy.unitsSearchPlaceholder}
+                  />
+                  <NdSortSelect
+                    options={UNIT_VIEW_SORT_OPTIONS}
+                    sortKey={list.sortKey}
+                    sortDirection={list.sortDirection}
+                    onChange={list.setSort}
+                  />
+                </>
+              ) : null}
+              {editing && onAddUnit ? (
+                <button type="button" className="btn-primary btn-sm" onClick={onAddUnit} disabled={busy}>
+                  {copy.addUnit}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+        {editing && detachBar ? <div className="nd-card-body nd-detach-bar">{detachBar}</div> : null}
+        {loading || busy ? (
+          <AppLoading label="Carregando unidades…" />
+        ) : total === 0 ? (
+          <NdEmptyState
+            icon="units"
+            title="Nenhuma unidade nesta rede"
+            text={
+              editing && onAddUnit
+                ? 'Cadastre a primeira unidade desta rede.'
+                : 'As unidades aparecem aqui quando forem cadastradas.'
+            }
+            action={
+              editing && onAddUnit ? (
+                <button type="button" className="btn-primary btn-sm" onClick={onAddUnit} disabled={busy}>
+                  {copy.addUnit}
+                </button>
+              ) : null
+            }
+          />
+        ) : list.totalItems === 0 ? (
+          <NdEmptyState
+            icon="units"
+            title={`Nenhum resultado para «${trimmedQuery}»`}
+            action={
+              <button type="button" className="btn-ghost btn-sm" onClick={() => list.onQueryChange('')}>
+                Limpar busca
+              </button>
+            }
+          />
+        ) : (
+          <>
+            <div className="nd-table-wrap">
+              <table className="nd-table">
+                <thead>
+                  <tr>
+                    {selectable ? (
+                      <th scope="col" className="nd-td-select">
+                        <input
+                          type="checkbox"
+                          checked={allPageSelected}
+                          ref={(el) => {
+                            if (el) el.indeterminate = somePageSelected;
+                          }}
+                          onChange={() => togglePage()}
+                          aria-label="Selecionar todas nesta página"
+                        />
+                      </th>
+                    ) : null}
+                    <th scope="col">{copy.unitColumnLabel}</th>
+                    <th scope="col" title="Horário de funcionamento hoje">
+                      Hoje
+                    </th>
+                    <th scope="col" title="Presença da unidade no catálogo do aplicativo">
+                      Catálogo app
+                    </th>
+                    <th scope="col">Diária</th>
+                    <th scope="col" className="nd-num" title="Alunos do app com esta unidade como academia principal">
+                      Alunos principal
+                    </th>
+                    {showActions ? (
+                      <th scope="col" className="nd-td-actions">
+                        <span className="sr-only">Ações</span>
+                      </th>
+                    ) : null}
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.rows.map((row) => {
+                    const catalog = acafCatalogLabel(row);
+                    const cnpj = row.acafAssociate?.cnpj;
+                    const location = formatUnitLocation(row);
+                    const sub = [location && location !== '—' ? location : null, cnpj ? formatCnpjFromDigits(cnpj) : 'sem CNPJ']
+                      .filter(Boolean)
+                      .join(' · ');
+                    return (
+                      <tr
+                        key={row.id}
+                        className={openUnit ? 'nd-row-clickable' : undefined}
+                        onClick={openUnit ? () => openUnit(row) : undefined}
+                      >
+                        {selectable ? (
+                          <td className="nd-td-select" data-label="" onClick={(ev) => ev.stopPropagation()}>
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.has(row.id)}
+                              onChange={() => toggleRow(row.id)}
+                              aria-label={`Selecionar ${row.unitName}`}
+                            />
+                          </td>
+                        ) : null}
+                        <td className="nd-td-main">
+                          <span className="nd-entity">
+                            <span className="nd-avatar nd-avatar--sq" aria-hidden="true">
+                              {initialsOf(row.unitName)}
+                            </span>
+                            <span>
+                              <span className="nd-entity-name">{row.unitName}</span>
+                              <span className="nd-entity-sub">{sub}</span>
+                            </span>
+                          </span>
+                        </td>
+                        <td data-label="Hoje">{formatTodayHours(row) || '—'}</td>
+                        <td data-label="Catálogo app">
+                          {catalog ? <NdChip tone={catalog.tone}>{catalog.text}</NdChip> : '—'}
+                        </td>
+                        <td data-label="Diária">
+                          <NdChip tone={row.dailyPassActive ? 'success' : 'muted'}>
+                            {row.dailyPassActive ? 'Ativa' : 'Inativa'}
+                          </NdChip>
+                        </td>
+                        <td data-label="Alunos principal" className="nd-num">
+                          {row.primaryMemberCount ?? 0}
+                        </td>
+                        {showActions ? (
+                          <td className="nd-td-actions">
+                            {editing ? (
+                              <CrudRowActions
+                                onEdit={openUnit ? () => openUnit(row) : undefined}
+                                onDelete={canRemoveUnits ? () => void handleDelete(row) : undefined}
+                              />
+                            ) : (
+                              <CrudRowActions onView={openUnit ? () => openUnit(row) : undefined} />
+                            )}
+                          </td>
+                        ) : null}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <NdListFoot
+              label={footLabel}
+              page={list.page}
+              pageSize={list.pageSize}
+              totalItems={list.totalItems}
+              totalPages={list.totalPages}
+              onPageChange={list.setPage}
+            />
+          </>
+        )}
+      </section>
+    );
+  }
 }
 
 export function NetworkEditScreen({
@@ -366,6 +415,7 @@ export function NetworkEditScreen({
   readOnly = false,
   onBack,
   onEdit,
+  onView,
   onUpdated,
   onDeleted,
   onAddUnit,
@@ -385,10 +435,18 @@ export function NetworkEditScreen({
   const [busy, setBusy] = useState(false);
   const [onboardingLink, setOnboardingLink] = useState(network.partnerInviteLinks?.onboarding ?? null);
   const [teamLink, setTeamLink] = useState(network.partnerInviteLinks?.team ?? null);
-  const [clinicManagerLink, setClinicManagerLink] = useState(null);
+  const [clinicManagerLink, setClinicManagerLink] = useState(
+    network.partnerInviteLinks?.clinicManager ?? null,
+  );
+  const [professionalRows, setProfessionalRows] = useState(null);
+  const [platformDefaultsLoaded, setPlatformDefaultsLoaded] = useState(false);
   const [onboardingLinkBusy, setOnboardingLinkBusy] = useState(false);
   const [teamLinkBusy, setTeamLinkBusy] = useState(false);
   const [clinicManagerLinkBusy, setClinicManagerLinkBusy] = useState(false);
+  const [clinicManagers, setClinicManagers] = useState([]);
+  const [clinicManagersLoading, setClinicManagersLoading] = useState(false);
+  const [clinicManagersError, setClinicManagersError] = useState('');
+  const [removingManagerUserId, setRemovingManagerUserId] = useState('');
   const [onboardingEmailBusy, setOnboardingEmailBusy] = useState(false);
   const [partnerEmailFeedback, setPartnerEmailFeedback] = useState(null);
   const [partnerContactName, setPartnerContactName] = useState(network.partnerContactName ?? '');
@@ -407,7 +465,6 @@ export function NetworkEditScreen({
   const [dailyOverrideInput, setDailyOverrideInput] = useState('');
   const isHealthNetwork = movlyVertical === 'health';
   const copy = useMemo(() => partnerVerticalCopy(movlyVertical), [movlyVertical]);
-  const unitCountLabel = useMemo(() => copy.unitsCount(units.length), [copy, units.length]);
   const hasPartnerAccess = Boolean(
     network.hasPartnerUser ?? (Number(network.partnerUserCount) > 0),
   );
@@ -448,10 +505,37 @@ export function NetworkEditScreen({
     );
     setOnboardingLink(network.partnerInviteLinks?.onboarding ?? null);
     setTeamLink(network.partnerInviteLinks?.team ?? null);
+    setClinicManagerLink(network.partnerInviteLinks?.clinicManager ?? null);
     setError('');
     setMessage('');
     loadUnits();
   }, [network]);
+
+  useEffect(() => {
+    if (!isHealthNetwork || !network.id) {
+      setClinicManagers([]);
+      return undefined;
+    }
+    let cancelled = false;
+    setClinicManagersLoading(true);
+    setClinicManagersError('');
+    listHealthClinicManagers(network.id)
+      .then((data) => {
+        if (!cancelled) setClinicManagers(Array.isArray(data) ? data : []);
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setClinicManagers([]);
+          setClinicManagersError(err.message || 'Não foi possível carregar os gestores.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setClinicManagersLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [network.id, isHealthNetwork]);
 
   useEffect(() => {
     setLogoUrl(network.logoUrl ?? null);
@@ -459,11 +543,19 @@ export function NetworkEditScreen({
     setLogoRemovePending(false);
     setOnboardingLink(network.partnerInviteLinks?.onboarding ?? null);
     setTeamLink(network.partnerInviteLinks?.team ?? null);
+    setClinicManagerLink(network.partnerInviteLinks?.clinicManager ?? null);
   }, [network.id, network.partnerInviteLinks]);
 
   useEffect(() => {
+    setProfessionalRows(null);
+  }, [network.id]);
+
+  useEffect(() => {
     getPlatformFeeDefaults()
-      .then(setPlatformDefaults)
+      .then((defaults) => {
+        setPlatformDefaults(defaults);
+        setPlatformDefaultsLoaded(true);
+      })
       .catch(() => {});
   }, []);
 
@@ -472,7 +564,6 @@ export function NetworkEditScreen({
     if (readOnly) return;
     if (!networkName.trim()) {
       setError(copy.saveNameRequired);
-      setCadastralExpanded(true);
       return;
     }
     setBusy(true);
@@ -623,6 +714,18 @@ export function NetworkEditScreen({
   };
 
   const generateClinicManagerInvite = async () => {
+    const hasActiveLink = Boolean(
+      clinicManagerLink?.inviteUrl && !clinicManagerLink.used && !clinicManagerLink.expired,
+    );
+    if (hasActiveLink) {
+      const ok = await appConfirm({
+        title: 'Gerar novo link do gestor?',
+        message: 'O link atual deixará de ser o exibido aqui. Gerar um novo?',
+        confirmLabel: 'Gerar novo link',
+        cancelLabel: 'Cancelar',
+      });
+      if (!ok) return;
+    }
     setClinicManagerLinkBusy(true);
     setError('');
     try {
@@ -638,10 +741,43 @@ export function NetworkEditScreen({
         `Link do gestor gerado (válido até ${new Date(res.expiresAt).toLocaleString('pt-BR')}).`,
         8000,
       );
+      onUpdated?.();
     } catch (err) {
       setError(err.message);
     } finally {
       setClinicManagerLinkBusy(false);
+    }
+  };
+
+  const removeClinicManager = async (manager) => {
+    const userId = manager?.userId;
+    if (!userId) return;
+    const who = manager.name || manager.email || 'este gestor';
+    const isLast = clinicManagers.length === 1;
+    const ok = await appConfirm({
+      title: 'Remover vínculo do gestor?',
+      message:
+        `${who} perderá o acesso ao portal parceiro desta clínica (${network.name}). ` +
+        'A conta do usuário na plataforma e outros acessos que ele tenha não serão excluídos.' +
+        (isLast
+          ? ' Este é o único gestor: a clínica ficará sem gestores até que um novo link de acesso seja gerado.'
+          : ''),
+      confirmLabel: 'Remover vínculo',
+      cancelLabel: 'Cancelar',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    setRemovingManagerUserId(userId);
+    setError('');
+    try {
+      await removeHealthClinicManager(network.id, userId);
+      setClinicManagers((rows) => rows.filter((row) => row.userId !== userId));
+      flash.success(`Vínculo de ${who} removido.`, 6000);
+      onUpdated?.();
+    } catch (err) {
+      setError(err.message || 'Não foi possível remover o vínculo do gestor.');
+    } finally {
+      setRemovingManagerUserId('');
     }
   };
 
@@ -696,30 +832,185 @@ export function NetworkEditScreen({
     }
   };
 
+  const dailyFixed = String(dailyOverrideInput ?? '').trim() !== '';
+  const connectFixed = String(connectOverrideInput ?? '').trim() !== '';
+  const feeKnown = (fixed) => fixed || platformDefaultsLoaded;
+  const dailyLabel = feeKnown(dailyFixed) ? dailyEffectiveLabel : '—';
+  const connectLabel = feeKnown(connectFixed) ? connectEffectiveLabel : '—';
+  const contactLabel = partnerContactName.trim() || '—';
+  const partnerUserCount = Number(network.partnerUserCount) || 0;
+
+  let headerStats;
+  if (isHealthNetwork) {
+    const linked = (professionalRows ?? []).filter((r) => r.status === 'active' || r.status === 'pending');
+    const pending = linked.filter((r) => r.status === 'pending').length;
+    const professionalsValue =
+      professionalRows == null
+        ? network.professionalCount != null
+          ? String(network.professionalCount)
+          : '—'
+        : linked.length === 0
+          ? 'Nenhum'
+          : `${linked.length}${pending ? ` · ${pending} pendente${pending > 1 ? 's' : ''}` : ''}`;
+    const activeManagers = clinicManagers.filter((m) => m.active).length;
+    const managersValue =
+      clinicManagersLoading || clinicManagersError
+        ? '—'
+        : clinicManagers.length === 0
+          ? 'Nenhum'
+          : `${activeManagers} ativo${activeManagers === 1 ? '' : 's'}${
+              clinicManagers.length > activeManagers ? ` · ${clinicManagers.length - activeManagers} inativo(s)` : ''
+            }`;
+    headerStats = [
+      { label: 'Profissionais', value: professionalsValue },
+      { label: 'Gestores do portal', value: managersValue },
+      {
+        label: 'Taxa de repasse',
+        value: dailyLabel === '—' ? '—' : `${dailyLabel} · ${dailyFixed ? 'fixada' : 'padrão global'}`,
+      },
+      { label: 'Contato principal', value: contactLabel },
+    ];
+  } else {
+    headerStats = [
+      { label: 'Unidades', value: unitsLoading ? '—' : String(units.length) },
+      {
+        label: 'Portal parceiro',
+        value: hasPartnerAccess
+          ? partnerUserCount > 0
+            ? `${partnerUserCount} acesso${partnerUserCount === 1 ? '' : 's'}`
+            : 'Ativo'
+          : 'Pendente',
+      },
+      {
+        label: 'Taxas',
+        value: connectLabel === '—' && dailyLabel === '—' ? '—' : `Planos ${connectLabel} · Diárias ${dailyLabel}`,
+      },
+      { label: 'Contato principal', value: contactLabel },
+    ];
+  }
+
+  if (readOnly) {
+    const fees = isHealthNetwork
+      ? [{ label: 'Taxa de repasse (consultas)', value: dailyLabel, fixed: dailyFixed }]
+      : [
+          { label: 'Planos de assinatura', value: connectLabel, fixed: connectFixed },
+          { label: copy.dailyFeeTitle, value: dailyLabel, fixed: dailyFixed },
+        ];
+
+    return (
+      <div className="page-stack nd">
+        <NetworkDetailHeader
+          name={networkName}
+          logoUrl={logoUrl}
+          isHealth={isHealthNetwork}
+          hasPartnerAccess={hasPartnerAccess}
+          stats={headerStats}
+          onBack={onBack}
+          onEdit={onEdit}
+        />
+
+        <CrudAlerts error={error} message={message} />
+
+        <PartnerPortalSection
+          isHealth={isHealthNetwork}
+          hasPartnerAccess={hasPartnerAccess}
+          partnerUserCount={partnerUserCount}
+          inviteSentToday={inviteSentToday}
+          locked={inviteActionsLocked}
+          feedback={partnerEmailFeedback}
+          onCopy={(url) => void copyInviteUrl(url)}
+          managers={clinicManagers}
+          managersLoading={clinicManagersLoading}
+          managersError={clinicManagersError}
+          clinicManagerLink={clinicManagerLink}
+          clinicManagerLinkBusy={clinicManagerLinkBusy}
+          onGenerateManagerLink={generateClinicManagerInvite}
+          onRemoveManager={removeClinicManager}
+          removingManagerUserId={removingManagerUserId}
+          onboardingLink={onboardingLink}
+          teamLink={teamLink}
+          onboardingLinkBusy={onboardingLinkBusy}
+          teamLinkBusy={teamLinkBusy}
+          emailBusy={onboardingEmailBusy}
+          onGenerateLink={generatePartnerInviteLink}
+          onSendEmail={sendOnboardingEmail}
+          unitsCount={units.length}
+          unitsLoading={unitsLoading}
+        />
+
+        {isHealthNetwork ? (
+          <ClinicProfessionalsPanel
+            networkId={network.id}
+            readOnly
+            busy={busy}
+            onOpenAgenda={onEditUnit}
+            onProfessionalsChanged={loadUnits}
+            onRowsLoaded={setProfessionalRows}
+          />
+        ) : (
+          <NetworkUnitsPanel
+            networkId={network.id}
+            units={units}
+            loading={unitsLoading}
+            readOnly
+            busy={busy}
+            isHealthNetwork={false}
+            onEditUnit={onEditUnit}
+          />
+        )}
+
+        <NetworkReadonlyDetails
+          title={copy.dataPanelTitle}
+          name={networkName}
+          isHealth={isHealthNetwork}
+          commercialOwnerName={network.commercialOwnerName ?? null}
+          contactName={partnerContactName}
+          contactEmail={partnerContactEmail}
+          contactPhone={partnerContactPhoneDisplay}
+          partnerContacts={partnerContacts}
+          social={social}
+          fees={fees}
+          summaryFee={
+            isHealthNetwork
+              ? `Taxa de repasse ${dailyLabel}`
+              : `Taxas ${connectLabel} · ${dailyLabel}`
+          }
+        />
+
+        <PayerMembershipFeesSection payerKind="partner" payerId={network.id} />
+      </div>
+    );
+  }
+
   return (
-    <div className="page-stack">
-      <PageHeader
-        breadcrumbs={[{ label: 'Parceiros', onClick: onBack }, { label: networkName }]}
-        title={readOnly ? networkName : copy.editPageTitle}
-        subtitle={`${unitCountLabel}${readOnly ? ' · somente leitura' : ''}`}
+    <div className="page-stack nd nd-edit">
+      <NetworkDetailHeader
+        name={networkName}
+        logoUrl={logoUrl}
+        isHealth={isHealthNetwork}
+        hasPartnerAccess={hasPartnerAccess}
+        stats={headerStats}
+        onBack={onBack}
+        mode="edit"
+        onView={onView}
+        formId={EDIT_FORM_ID}
+        busy={busy}
       />
 
       <CrudAlerts error={error} message={message} />
 
-      <section className="panel">
-        <div className="panel-header">
-          <h2>{copy.dataPanelTitle}</h2>
-          <div className="panel-header-actions">
-            <span className={`badge ${movlyVertical === 'health' ? 'badge-success' : 'badge-muted'}`}>
-              {copy.badge}
-            </span>
-            <span className={`badge ${hasPartnerAccess ? 'badge-success' : 'badge-muted'}`}>
-              Portal parceiro {hasPartnerAccess ? 'ativo' : 'pendente'}
-            </span>
-          </div>
+      <section className="nd-card nd-form-card" aria-labelledby="nd-data-title">
+        <div className="nd-card-head">
+          <h2 id="nd-data-title" className="nd-card-title">
+            {copy.dataPanelTitle}
+          </h2>
         </div>
-        <div className="panel-body">
-          <form className="form-grid partner-network-form-standard" onSubmit={saveNetwork}>
+        <div className="nd-card-body">
+          <form
+            id={EDIT_FORM_ID}
+            className="form-grid partner-network-form-standard nd-form"
+            onSubmit={saveNetwork}
+          >
             <section className="form-section field-span-full">
               <h3 className="form-section-title">Identidade</h3>
               <NetworkIdentityFields
@@ -867,208 +1158,62 @@ export function NetworkEditScreen({
               </div>
             </section>
 
-            <section className="form-section field-span-full network-partner-invites-section">
-              <h3 className="form-section-title">{copy.portalInvitesTitle}</h3>
-              {isHealthNetwork ? (
-                <p className="muted network-partner-invites-lead">
-                  O <strong>gestor da clínica</strong> cadastra profissionais no portal. Profissionais autônomos: use o
-                  botão <strong>Convite profissional autônomo</strong> na listagem Parceiros (filtro Saúde).
-                  Especialidades do app em{' '}
-                  <Link to="/m/operacao/especialidades">Especialidades</Link>.
-                </p>
-              ) : (
-                <p className="muted network-partner-invites-lead">
-                  Links fixos (14 dias). E-mail de boas-vindas ou convite de equipe: até 1 envio automático por dia;{' '}
-                  {inviteSentToday ? (
-                    <strong>já enviado hoje</strong>
-                  ) : (
-                    'ainda não enviado hoje'
-                  )}
-                  {' — '}
-                  reenvio pede confirmação.
-                </p>
-              )}
-              {partnerEmailFeedback ? (
-                <p
-                  className={`network-partner-invite-feedback network-partner-invite-feedback--${partnerEmailFeedback.kind}`}
-                  role="status"
-                  aria-live="polite"
-                >
-                  {partnerEmailFeedback.text}
-                </p>
-              ) : null}
-
-              <div className="network-partner-invites-grid">
-                {isHealthNetwork ? (
-                  <div className="network-partner-invite-block">
-                    <div className="network-partner-invite-block-head">
-                      <div className="network-partner-invite-block-head-text">
-                        <h4 className="network-partner-invite-block-title">Gestor da clínica</h4>
-                        <p className="muted network-partner-invite-block-lead">
-                          Primeiro acesso da clínica — equipe, profissionais e agenda consolidada.
-                        </p>
-                      </div>
-                      <div className="network-partner-invite-block-actions">
-                        <button
-                          type="button"
-                          className="btn-primary btn-sm"
-                          disabled={inviteActionsLocked}
-                          onClick={() => void generateClinicManagerInvite()}
-                        >
-                          {clinicManagerLinkBusy
-                            ? 'Gerando…'
-                            : clinicManagerLink?.inviteUrl
-                              ? 'Exibir link'
-                              : 'Gerar link'}
-                        </button>
-                      </div>
-                    </div>
-                    {clinicManagerLink?.inviteUrl ? (
-                      <PartnerInviteLinkRow
-                        linkMeta={clinicManagerLink}
-                        onCopy={() => void copyInviteUrl(clinicManagerLink.inviteUrl)}
-                      />
-                    ) : null}
-                  </div>
-                ) : null}
-                {!isHealthNetwork ? (
-                <>
-                <div className="network-partner-invite-block">
-                  <div className="network-partner-invite-block-head">
-                    <div className="network-partner-invite-block-head-text">
-                      <h4 className="network-partner-invite-block-title">1. Onboarding</h4>
-                      <p className="muted network-partner-invite-block-lead">
-                        Cadastro inicial — primeiro usuário da rede.
-                      </p>
-                    </div>
-                    <div className="network-partner-invite-block-actions">
-                      <button
-                        type="button"
-                        className="btn-primary btn-sm"
-                        disabled={inviteActionsLocked}
-                        onClick={() => void generatePartnerInviteLink('onboarding')}
-                      >
-                        {onboardingLinkBusy
-                          ? 'Gerando…'
-                          : onboardingLink?.inviteUrl
-                            ? 'Exibir link'
-                            : 'Gerar link'}
-                      </button>
-                      {!hasPartnerAccess ? (
-                        <button
-                          type="button"
-                          className="btn-ghost btn-sm"
-                          disabled={inviteActionsLocked}
-                          onClick={() => void sendOnboardingEmail()}
-                        >
-                          {onboardingEmailBusy
-                            ? 'Enviando…'
-                            : inviteSentToday
-                              ? 'Reenviar boas-vindas'
-                              : 'Enviar boas-vindas'}
-                        </button>
-                      ) : null}
-                    </div>
-                  </div>
-                  {onboardingLink?.inviteUrl ? (
-                    <PartnerInviteLinkRow
-                      linkMeta={onboardingLink}
-                      onCopy={() => void copyInviteUrl(onboardingLink.inviteUrl)}
-                    />
-                  ) : null}
-                </div>
-
-                <div className="network-partner-invite-block">
-                  <div className="network-partner-invite-block-head">
-                    <div className="network-partner-invite-block-head-text">
-                      <h4 className="network-partner-invite-block-title">2. Equipe</h4>
-                      <p className="muted network-partner-invite-block-lead">
-                        Novo membro — sem repetir o assistente inicial.
-                      </p>
-                    </div>
-                    <div className="network-partner-invite-block-actions">
-                      <button
-                        type="button"
-                        className={hasPartnerAccess ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}
-                        disabled={inviteActionsLocked}
-                        onClick={() => void generatePartnerInviteLink('team')}
-                      >
-                        {teamLinkBusy
-                          ? 'Gerando…'
-                          : teamLink?.inviteUrl
-                            ? 'Exibir link'
-                            : 'Gerar link'}
-                      </button>
-                      {hasPartnerAccess ? (
-                        <button
-                          type="button"
-                          className="btn-ghost btn-sm"
-                          disabled={inviteActionsLocked}
-                          onClick={() => void sendOnboardingEmail()}
-                        >
-                          {onboardingEmailBusy
-                            ? 'Enviando…'
-                            : inviteSentToday
-                              ? 'Reenviar convite'
-                              : 'Enviar convite'}
-                        </button>
-                      ) : null}
-                    </div>
-                  </div>
-                  {teamLink?.inviteUrl ? (
-                    <PartnerInviteLinkRow linkMeta={teamLink} onCopy={() => void copyInviteUrl(teamLink.inviteUrl)} />
-                  ) : null}
-                </div>
-                </>
-                ) : null}
-              </div>
-
-              {!isHealthNetwork && !unitsLoading && units.length === 0 ? (
-                <p className="muted" style={{ marginBottom: 0 }}>
-                  Cadastre ao menos uma unidade para habilitar os convites.
-                </p>
-              ) : null}
-              {isHealthNetwork ? (
-                <p className="muted" style={{ marginBottom: 0 }}>
-                  Cadastre o <strong>gestor da clínica</strong> com o convite acima; os{' '}
-                  <strong>profissionais que atendem</strong> ficam na lista abaixo (agenda, login e consultas no
-                  app).
-                </p>
-              ) : null}
-            </section>
-
-            <div className="field-span-full form-actions">
-              {readOnly ? (
-                <CrudViewActions onBack={onBack} onEdit={onEdit} />
-              ) : (
-                <CrudFormActions
-                  busy={busy}
-                  onCancel={onBack}
-                  submitLabel="Salvar alterações"
-                  onDelete={removeNetwork}
-                  showDelete
-                  deleteLabel="Excluir parceiro"
-                />
-              )}
+            <div className="field-span-full form-actions nd-form-actions">
+              <CrudFormActions
+                busy={busy}
+                onCancel={onBack}
+                submitLabel="Salvar alterações"
+                onDelete={removeNetwork}
+                showDelete
+                deleteLabel="Excluir parceiro"
+              />
             </div>
           </form>
         </div>
       </section>
 
+      <PartnerPortalSection
+        isHealth={isHealthNetwork}
+        hasPartnerAccess={hasPartnerAccess}
+        partnerUserCount={partnerUserCount}
+        inviteSentToday={inviteSentToday}
+        locked={inviteActionsLocked}
+        feedback={partnerEmailFeedback}
+        onCopy={(url) => void copyInviteUrl(url)}
+        managers={clinicManagers}
+        managersLoading={clinicManagersLoading}
+        managersError={clinicManagersError}
+        clinicManagerLink={clinicManagerLink}
+        clinicManagerLinkBusy={clinicManagerLinkBusy}
+        onGenerateManagerLink={generateClinicManagerInvite}
+        onRemoveManager={removeClinicManager}
+        removingManagerUserId={removingManagerUserId}
+        onboardingLink={onboardingLink}
+        teamLink={teamLink}
+        onboardingLinkBusy={onboardingLinkBusy}
+        teamLinkBusy={teamLinkBusy}
+        emailBusy={onboardingEmailBusy}
+        onGenerateLink={generatePartnerInviteLink}
+        onSendEmail={sendOnboardingEmail}
+        unitsCount={units.length}
+        unitsLoading={unitsLoading}
+      />
+
       {isHealthNetwork ? (
         <ClinicProfessionalsPanel
           networkId={network.id}
-          readOnly={readOnly}
+          readOnly={false}
           busy={busy}
           onOpenAgenda={onEditUnit}
           onProfessionalsChanged={loadUnits}
+          onRowsLoaded={setProfessionalRows}
         />
       ) : (
         <NetworkUnitsPanel
           networkId={network.id}
           units={units}
           loading={unitsLoading}
-          readOnly={readOnly}
+          readOnly={false}
           busy={busy}
           isHealthNetwork={false}
           onAddUnit={onAddUnit}

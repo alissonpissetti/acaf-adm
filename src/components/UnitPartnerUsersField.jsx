@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { appConfirm } from './confirm/appConfirm.js';
 import { SuccessFlashEffect } from './flash/FlashMessageProvider.jsx';
+import { NdChip, NdEmptyState } from './networks/NetworkDetailParts.jsx';
+import { initialsOf } from '../utils/networkDetailFormat.js';
 import {
   addUnitPartnerUser,
   getUnitPartnerUsers,
@@ -15,7 +17,15 @@ function rolesLabel(user) {
   return 'Usuário';
 }
 
-export function UnitPartnerUsersField({ unitId, disabled = false, embedded = false }) {
+export function UnitPartnerUsersField({
+  unitId,
+  disabled = false,
+  embedded = false,
+  /** Layout do padrão nd-* (listas com divisórias, sem caixas aninhadas). */
+  layout,
+  /** Avisa a tela quando a lista de pessoas com acesso muda (resumo do cabeçalho). */
+  onUsersChange,
+}) {
   const [users, setUsers] = useState([]);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
@@ -32,6 +42,7 @@ export function UnitPartnerUsersField({ unitId, disabled = false, embedded = fal
     getUnitPartnerUsers(unitId)
       .then((rows) => {
         setUsers(rows);
+        onUsersChange?.(rows);
         linkedIds.current = new Set(rows.map((user) => user.id));
       })
       .catch((err) => setError(err.message));
@@ -120,6 +131,125 @@ export function UnitPartnerUsersField({ unitId, disabled = false, embedded = fal
     }
   };
 
+  if (layout === 'nd') {
+    const personMeta = (user) =>
+      [user.email, user.cpf, rolesLabel(user)].filter(Boolean).join(' · ');
+    return (
+      <div
+        className="partner-users-field nd-partner-users"
+        onKeyDown={(ev) => {
+          if (ev.key === 'Enter') ev.preventDefault();
+        }}
+      >
+        <p className="nd-row-sub nd-partner-users-help">Pessoas que acessam esta unidade no portal do parceiro.</p>
+
+        <div className="nd-partner-users-search">
+          <label>
+            <span>Buscar usuário</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Nome, e-mail ou CPF"
+              disabled={disabled || busy}
+              autoComplete="off"
+              aria-describedby="unit-partner-search-hint"
+            />
+          </label>
+          <small id="unit-partner-search-hint" className="nd-field-hint" aria-live="polite">
+            {searchBusy
+              ? 'Buscando…'
+              : query.trim().length > 0 && query.trim().length < 2
+                ? 'Digite ao menos 2 caracteres para buscar.'
+                : 'Qualquer pessoa cadastrada na plataforma: clientes, admins ou equipe.'}
+          </small>
+          {searchError ? (
+            <p className="nd-field-error" role="alert">
+              {searchError}
+            </p>
+          ) : null}
+          {!searchBusy && searched && !searchError && results.length === 0 ? (
+            <p className="nd-empty-inline">Nenhum usuário encontrado.</p>
+          ) : null}
+          {results.length ? (
+            <ul className="nd-people nd-people--results" aria-label="Resultados da busca">
+              {results.map((user) => (
+                <li key={user.id} className="nd-person nd-person--action">
+                  <span className="nd-avatar" aria-hidden="true">
+                    {initialsOf(user.name)}
+                  </span>
+                  <span className="nd-person-id">
+                    <span className="nd-person-name">{user.name}</span>
+                    <span className="nd-person-mail">{personMeta(user)}</span>
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-ghost btn-sm"
+                    onClick={() => linkUser(user)}
+                    disabled={disabled || busy}
+                  >
+                    Adicionar
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+
+        <div className="nd-partner-users-linked">
+          <h3 className="nd-sub-title">
+            Com acesso
+            <span className="nd-count">{users.length === 1 ? '1 pessoa' : users.length + ' pessoas'}</span>
+          </h3>
+          {users.length ? (
+            <ul className="nd-people" aria-label="Pessoas com acesso à unidade">
+              {users.map((user) => (
+                <li key={user.id} className="nd-person nd-person--action">
+                  <span className="nd-avatar" aria-hidden="true">
+                    {initialsOf(user.name)}
+                  </span>
+                  <span className="nd-person-id">
+                    <span className="nd-person-name">
+                      {user.name}
+                      {user.active === false ? (
+                        <>
+                          {' '}
+                          <NdChip tone="muted">Inativo</NdChip>
+                        </>
+                      ) : null}
+                    </span>
+                    <span className="nd-person-mail">{personMeta(user)}</span>
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-ghost btn-sm btn-danger"
+                    onClick={() => unlinkUser(user)}
+                    disabled={disabled || busy}
+                  >
+                    Remover
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <NdEmptyState
+              icon="people"
+              title="Ninguém com acesso ainda"
+              text="Busque um usuário acima para liberar o portal desta unidade."
+            />
+          )}
+        </div>
+
+        <SuccessFlashEffect message={message} />
+        {error ? (
+          <p className="nd-field-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div
       className={`partner-users-field ${embedded ? 'partner-users-field-embedded' : ''} field-span-full`}
@@ -132,13 +262,13 @@ export function UnitPartnerUsersField({ unitId, disabled = false, embedded = fal
           <span className="field-label">Acesso ao portal parceiro</span>
           <p className="muted partner-users-help">
             Vincule qualquer pessoa cadastrada na plataforma (clientes, admins ou equipe) para
-            acessar esta unidade no connect-partner.
+            acessar esta unidade no portal do parceiro.
           </p>
         </div>
       ) : (
         <p className="muted partner-users-help">
           Vincule qualquer pessoa cadastrada na plataforma (clientes, admins ou equipe) para acessar
-          esta unidade no connect-partner.
+          esta unidade no portal do parceiro.
         </p>
       )}
 

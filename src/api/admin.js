@@ -458,6 +458,41 @@ export function createHealthClinicManagerInvite(networkId) {
   );
 }
 
+/** Gestores vinculados à clínica (portal saúde) — detalhe do parceiro Saúde. */
+export function listHealthClinicManagers(networkId) {
+  return fetchApi(
+    '/api/admin/health/networks/' + encodeURIComponent(networkId) + '/managers',
+  );
+}
+
+/** Remove o vínculo do gestor com a clínica (não exclui o usuário da plataforma). */
+export function removeHealthClinicManager(networkId, userId) {
+  return fetchApi(
+    `/api/admin/health/networks/${encodeURIComponent(networkId)}/managers/${encodeURIComponent(userId)}`,
+    { method: 'DELETE' },
+  );
+}
+
+/** Equipe administrativa (secretária) da clínica — acesso ao portal só para agenda/pacientes. */
+export function listHealthClinicStaff(networkId) {
+  return fetchApi(`/api/admin/health/networks/${encodeURIComponent(networkId)}/staff`);
+}
+
+/** Cria acesso de secretária: vínculo imediato (e-mail de conta existente) ou link de convite. */
+export function createHealthClinicStaff(networkId, payload = {}) {
+  return fetchApi(`/api/admin/health/networks/${encodeURIComponent(networkId)}/staff`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function removeHealthClinicStaff(networkId, userId) {
+  return fetchApi(
+    `/api/admin/health/networks/${encodeURIComponent(networkId)}/staff/${encodeURIComponent(userId)}`,
+    { method: 'DELETE' },
+  );
+}
+
 export function listHealthClinicProfessionals(networkId) {
   return fetchApi(
     `/api/admin/health/networks/${encodeURIComponent(networkId)}/professionals`,

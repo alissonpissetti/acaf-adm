@@ -175,6 +175,23 @@ export function NetworksPage() {
     }
   };
 
+  /** Atualiza só flags de convite na linha — sem recarregar a lista (evita scroll / “piscar” a tabela). */
+  const onNetworkInviteEmailSent = useCallback((networkId, res) => {
+    if (!networkId) return;
+    setNetworks((prev) =>
+      prev.map((n) => {
+        if (n.id !== networkId) return n;
+        const team = res?.inviteKind === 'team' || Boolean(n.hasPartnerUser);
+        return {
+          ...n,
+          onboardingInviteEmailSentToday: true,
+          invitePending: team ? n.invitePending : false,
+          hasPartnerUser: team ? n.hasPartnerUser : n.hasPartnerUser,
+        };
+      }),
+    );
+  }, []);
+
   const loadUnits = async () => {
     setUnitsLoading(true);
     try {
@@ -491,6 +508,7 @@ export function NetworksPage() {
           readOnly={isViewingNetwork}
           onBack={goToList}
           onEdit={() => goToEditNetwork(selectedNetwork.id)}
+          onView={() => goToViewNetwork(selectedNetwork.id)}
           onUpdated={load}
           onDeleted={goToList}
           onAddUnit={goToCreateUnit}
@@ -695,7 +713,7 @@ export function NetworksPage() {
             void load();
             void loadUnits();
           }}
-          onInviteEmailSent={load}
+          onInviteEmailSent={onNetworkInviteEmailSent}
           mapCityFilter={mapCityFilter}
           mapCityLabel={mapCityLabel}
           mapCityOptions={mapCityOptions}

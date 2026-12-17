@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { fetchUserConnectBillingStatement } from '../api/users.js';
 import { formatDate, formatMoney } from '../utils/finance.js';
+import { NdChip, NdCount } from './networks/NetworkDetailParts.jsx';
 
-const STATUS_LABELS = {
-  paid: 'Pago',
-  pending: 'Pendente',
-  failed: 'Falhou',
+const STATUS = {
+  paid: { label: 'Pago', tone: 'success' },
+  pending: { label: 'Pendente', tone: 'warning' },
+  failed: { label: 'Falhou', tone: 'danger' },
 };
 
 function displayProductCopy(text) {
@@ -16,12 +17,7 @@ function displayProductCopy(text) {
     .replaceAll('Upgrade Connect', 'Upgrade Movly');
 }
 
-function statusClass(status) {
-  if (status === 'paid') return 'status-pill status-pill-success';
-  if (status === 'failed') return 'status-pill status-pill-danger';
-  return 'status-pill status-pill-warning';
-}
-
+/** Bloco "Extrato de pagamentos" da aba Pagamentos (somente leitura). */
 export function UserConnectBillingSection({ userId }) {
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -33,7 +29,7 @@ export function UserConnectBillingSection({ userId }) {
     setError('');
     fetchUserConnectBillingStatement(userId)
       .then((rows) => {
-        if (!cancelled) setEntries(rows);
+        if (!cancelled) setEntries(Array.isArray(rows) ? rows : []);
       })
       .catch((err) => {
         if (!cancelled) {
@@ -50,47 +46,53 @@ export function UserConnectBillingSection({ userId }) {
   }, [userId]);
 
   return (
-    <section className="panel">
-      <div className="panel-header">
-        <h2>Extrato de pagamentos</h2>
+    <section className="nd-sub nd-pay-block" aria-labelledby="user-pay-billing-title">
+      <div className="nd-pay-head">
+        <h3 id="user-pay-billing-title" className="nd-sub-title nd-sub-title--inline">
+          Extrato de pagamentos
+          {!loading && !error ? (
+            <NdCount total={entries.length} nounSingular="cobrança" nounPlural="cobranças" />
+          ) : null}
+        </h3>
       </div>
-      <div className="panel-body">
-        {loading ? <p className="muted">Carregando extrato…</p> : null}
-        {error ? <p className="form-error">{error}</p> : null}
-        {!loading && !error && entries.length === 0 ? (
-          <p className="muted">Nenhuma cobrança vinculada a este usuário.</p>
-        ) : null}
-        {!loading && entries.length > 0 ? (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Data</th>
-                  <th>Descrição</th>
-                  <th>Valor</th>
-                  <th>Status</th>
-                  <th>Compensação</th>
-                </tr>
-              </thead>
-              <tbody>
-                {entries.map((row) => (
+      {loading ? <p className="nd-empty-inline">Carregando extrato…</p> : null}
+      {error ? <p className="nd-empty-inline nd-empty-inline--error">{error}</p> : null}
+      {!loading && !error && entries.length === 0 ? <p className="nd-empty-inline">Nenhuma cobrança.</p> : null}
+      {!loading && !error && entries.length > 0 ? (
+        <div className="nd-table-wrap">
+          <table className="nd-table">
+            <thead>
+              <tr>
+                <th scope="col">Data</th>
+                <th scope="col">Descrição</th>
+                <th scope="col" className="nd-num">
+                  Valor
+                </th>
+                <th scope="col">Status</th>
+                <th scope="col">Compensação</th>
+              </tr>
+            </thead>
+            <tbody>
+              {entries.map((row) => {
+                const status = STATUS[row.status] ?? { label: row.status ?? '—', tone: 'muted' };
+                return (
                   <tr key={row.id}>
-                    <td>{formatDate(row.occurredAt?.slice(0, 10))}</td>
-                    <td>{displayProductCopy(row.description)}</td>
-                    <td>{formatMoney(row.amount)}</td>
-                    <td>
-                      <span className={statusClass(row.status)}>
-                        {STATUS_LABELS[row.status] ?? row.status}
-                      </span>
+                    <td data-label="Data">{formatDate(row.occurredAt?.slice(0, 10))}</td>
+                    <td className="nd-td-main">{displayProductCopy(row.description) || '—'}</td>
+                    <td data-label="Valor" className="nd-num">
+                      {formatMoney(row.amount)}
                     </td>
-                    <td>{formatDate(row.compensationAt?.slice(0, 10))}</td>
+                    <td data-label="Status">
+                      <NdChip tone={status.tone}>{status.label}</NdChip>
+                    </td>
+                    <td data-label="Compensação">{formatDate(row.compensationAt?.slice(0, 10))}</td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-      </div>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
     </section>
   );
 }

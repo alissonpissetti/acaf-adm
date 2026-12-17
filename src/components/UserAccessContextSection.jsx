@@ -1,150 +1,153 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { fetchUserAccessContext } from '../api/users.js';
+import { NdChip, NdCount } from './networks/NetworkDetailParts.jsx';
+import { plural } from '../utils/userAccessContext.js';
 
-function companyStatusLabel(status) {
-  if (status === 'active') return 'Ativa';
-  if (status === 'pending') return 'Pendente';
-  if (status === 'suspended') return 'Suspensa';
-  return status ?? '—';
+function companyStatus(status) {
+  if (status === 'active') return { label: 'Ativa', tone: 'success' };
+  if (status === 'pending') return { label: 'Pendente', tone: 'warning' };
+  if (status === 'suspended') return { label: 'Suspensa', tone: 'muted' };
+  return { label: status ?? '—', tone: 'muted' };
 }
 
-export function UserAccessContextSection({ userId, roleLabels = [] }) {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [ctx, setCtx] = useState(null);
+/**
+ * Vínculos reais (somente leitura), na aba "Acesso e vínculos".
+ * Grupo e associação ficam no bloco de status acima — aqui não se repetem.
+ */
+export function UserAccessLinks({ ctx, loading, error, onRetry, roleLabels = [] }) {
+  if (loading) {
+    return (
+      <div className="nd-sub">
+        <p className="nd-empty-inline">Carregando vínculos…</p>
+      </div>
+    );
+  }
+  if (error || !ctx) {
+    return (
+      <div className="nd-sub">
+        <div className="nd-empty-inline nd-empty-inline--error nd-user-retry" role="alert">
+          <span>{error || 'Não foi possível carregar os vínculos.'}</span>
+          {onRetry ? (
+            <button type="button" className="btn-ghost" onClick={onRetry}>
+              Tentar de novo
+            </button>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError('');
-    void fetchUserAccessContext(userId)
-      .then((data) => {
-        if (!cancelled) setCtx(data);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setCtx(null);
-          setError(err.message || 'Não foi possível carregar vínculos.');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
-
-  const labels = ctx?.roleLabels?.length ? ctx.roleLabels : roleLabels;
+  const labels = ctx.roleLabels?.length ? ctx.roleLabels : roleLabels;
+  const permissionKeys = ctx.permissionKeys ?? [];
+  const companies = ctx.companies ?? [];
+  const networks = ctx.partnerNetworks ?? [];
 
   return (
-    <section className="panel user-access-context-panel">
-      <div className="panel-header panel-header--meta-only">
-        <h2>Vínculos e permissões</h2>
-        <span className="panel-meta">Portais, empresas e acesso admin</span>
+    <>
+      <div className="nd-sub nd-subgrid">
+        <section className="nd-sub" aria-labelledby="user-roles-title">
+          <h3 id="user-roles-title" className="nd-sub-title">
+            Papéis na plataforma
+          </h3>
+          {labels.length ? (
+            <div className="nd-chips">
+              {labels.map((label) => (
+                <NdChip key={label} tone="muted" dot={false}>
+                  {label}
+                </NdChip>
+              ))}
+            </div>
+          ) : (
+            <p className="nd-empty-inline nd-empty-inline--flush">Sem papel definido.</p>
+          )}
+        </section>
+        <section className="nd-sub" aria-labelledby="user-perms-title">
+          <h3 id="user-perms-title" className="nd-sub-title">
+            Permissões efetivas
+          </h3>
+          {permissionKeys.length ? (
+            <details className="nd-user-perms">
+              <summary>{plural(permissionKeys.length, 'permissão', 'permissões')} · ver lista</summary>
+              <ul className="nd-user-perm-list">
+                {permissionKeys.map((key) => (
+                  <li key={key}>
+                    <code>{key}</code>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : (
+            <p className="nd-empty-inline nd-empty-inline--flush">
+              Nenhuma permissão de módulo pelo grupo de acesso.
+            </p>
+          )}
+        </section>
       </div>
-      <div className="panel-body">
-        {loading ? <p className="muted">Carregando vínculos…</p> : null}
-        {error ? <p className="form-hint form-hint--error">{error}</p> : null}
 
-        {!loading && !error && ctx ? (
-          <div className="user-access-context-grid">
-            <section className="user-access-block">
-              <h3 className="user-access-block__title">Papéis na plataforma</h3>
-              {labels.length ? (
-                <ul className="user-access-tags">
-                  {labels.map((label) => (
-                    <li key={label}>
-                      <span className="badge badge-muted">{label}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="muted">Nenhum papel explícito.</p>
-              )}
-            </section>
+      <section className="nd-sub" aria-labelledby="user-companies-title">
+        <h3 id="user-companies-title" className="nd-sub-title">
+          Empresas corporativas
+          <NdCount total={companies.length} nounSingular="empresa" nounPlural="empresas" />
+        </h3>
+        {companies.length ? (
+          <ul className="nd-linkrows">
+            {companies.map((company) => {
+              const status = companyStatus(company.status);
+              return (
+                <li key={company.companyId}>
+                  <div className="nd-linkrow-main">
+                    <Link
+                      className="nd-row-title"
+                      to={'/m/corporativo/empresas?id=' + encodeURIComponent(company.companyId)}
+                    >
+                      {company.name}
+                    </Link>
+                    {company.cnpj ? <span className="nd-row-sub">CNPJ {company.cnpj}</span> : null}
+                  </div>
+                  <NdChip tone={status.tone}>{status.label}</NdChip>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="nd-empty-inline nd-empty-inline--flush">Não é gestor de nenhuma empresa corporativa.</p>
+        )}
+      </section>
 
-            <section className="user-access-block">
-              <h3 className="user-access-block__title">Console admin</h3>
-              {ctx.userGroup ? (
-                <p>
-                  Grupo: <strong>{ctx.userGroup.name}</strong>
-                </p>
-              ) : (
-                <p className="muted">Sem grupo de permissões.</p>
-              )}
-              {ctx.permissionKeys.length ? (
-                <details className="user-access-permissions">
-                  <summary>{ctx.permissionKeys.length} permissão(ões) efetivas</summary>
-                  <ul className="user-access-perm-list">
-                    {ctx.permissionKeys.map((key) => (
-                      <li key={key}>
-                        <code>{key}</code>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              ) : (
-                <p className="muted">Nenhuma permissão de módulo (exceto associação, se houver).</p>
-              )}
-            </section>
-
-            <section className="user-access-block">
-              <h3 className="user-access-block__title">Associação</h3>
-              {ctx.association ? (
-                <p>
-                  <strong>{ctx.association.name}</strong>{' '}
-                  <span className="muted">({ctx.association.slug})</span>
-                </p>
-              ) : (
-                <p className="muted">Sem portal de associação vinculado.</p>
-              )}
-            </section>
-
-            <section className="user-access-block">
-              <h3 className="user-access-block__title">Academias parceiras</h3>
-              {ctx.partnerNetworks.length ? (
-                <ul className="user-access-link-list">
-                  {ctx.partnerNetworks.map((network) => (
-                    <li key={network.networkId}>
-                      <Link to={`/m/operacao/redes?id=${encodeURIComponent(network.networkId)}`}>
-                        {network.networkName}
-                      </Link>
-                      <span className="muted user-access-sub">
-                        {network.units.map((u) => u.unitName).join(' · ')}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="muted">Sem unidades no portal parceiro.</p>
-              )}
-            </section>
-
-            <section className="user-access-block">
-              <h3 className="user-access-block__title">Empresas corporativas</h3>
-              {ctx.companies.length ? (
-                <ul className="user-access-link-list">
-                  {ctx.companies.map((company) => (
-                    <li key={company.companyId}>
-                      <Link to={`/m/corporativo/empresas?id=${encodeURIComponent(company.companyId)}`}>
-                        {company.name}
-                      </Link>
-                      <span className="muted user-access-sub">
-                        {companyStatusLabel(company.status)}
-                        {company.cnpj ? ` · ${company.cnpj}` : ''}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="muted">Sem vínculo como gestor de empresa.</p>
-              )}
-            </section>
-          </div>
-        ) : null}
-      </div>
-    </section>
+      <section className="nd-sub" aria-labelledby="user-partners-title">
+        <h3 id="user-partners-title" className="nd-sub-title">
+          Academias e clínicas parceiras
+          <NdCount total={networks.length} nounSingular="rede" nounPlural="redes" />
+        </h3>
+        {networks.length ? (
+          <ul className="nd-linkrows">
+            {networks.map((network) => {
+              const units = network.units ?? [];
+              return (
+                <li key={network.networkId}>
+                  <div className="nd-linkrow-main">
+                    <Link
+                      className="nd-row-title"
+                      to={'/m/operacao/redes?id=' + encodeURIComponent(network.networkId)}
+                    >
+                      {network.networkName}
+                    </Link>
+                    {units.length ? (
+                      <span className="nd-row-sub">{units.map((u) => u.unitName).join(' · ')}</span>
+                    ) : null}
+                  </div>
+                  <NdChip tone="muted" dot={false}>
+                    {plural(units.length, 'unidade', 'unidades')}
+                  </NdChip>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="nd-empty-inline nd-empty-inline--flush">
+            Sem acesso ao portal parceiro. O acesso é liberado na tela da unidade, em “Acesso parceiro”.
+          </p>
+        )}
+      </section>
+    </>
   );
 }

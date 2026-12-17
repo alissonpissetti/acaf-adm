@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { deleteUser, deleteUsers, getUsers } from '../api/users.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { AppLoadingPanel } from '../components/crud/AppLoading.jsx';
@@ -10,6 +11,15 @@ import { UsersList } from './UsersList.jsx';
 
 export function UsersPage() {
   const router = useCrudRouter();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const currentTab = searchParams.get('tab');
+  // Alterna consulta/edição mantendo a aba ativa (&tab=…).
+  const goToRecord = (id, { view = false, tab = currentTab } = {}) => {
+    const next = { id };
+    if (view) next.mode = 'view';
+    if (tab && tab !== 'dados') next.tab = tab;
+    setSearchParams(next);
+  };
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -37,9 +47,10 @@ export function UsersPage() {
     load();
   }, []);
 
+  // Depois de criar: abre a edição na aba "Acesso e vínculos" (etapa 2: grupo, cargo e associação).
   const onUserCreated = (user) => {
     load();
-    router.goToView(user.id);
+    goToRecord(user.id, { tab: 'acesso' });
   };
 
   if (router.isCreating) {
@@ -69,12 +80,12 @@ export function UsersPage() {
         readOnly={router.isViewing}
         onBack={router.goToList}
         onCancel={
-          router.isEditing ? () => router.goToView(selectedUser.id) : router.goToList
+          router.isEditing ? () => goToRecord(selectedUser.id, { view: true }) : router.goToList
         }
-        onEdit={() => router.goToEdit(selectedUser.id)}
+        onEdit={() => goToRecord(selectedUser.id)}
         onUpdated={async () => {
           await load();
-          if (router.isEditing) router.goToView(selectedUser.id);
+          if (router.isEditing) goToRecord(selectedUser.id, { view: true });
         }}
         onDeleted={router.goToList}
       />

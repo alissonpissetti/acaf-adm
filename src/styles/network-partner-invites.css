@@ -116,3 +116,34 @@
   font-size: 0.6875rem;
   padding: 0.15rem 0.45rem;
 }
+.network-clinic-managers {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.network-clinic-managers__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 0.6rem;
+}
+
+.network-clinic-managers__identity,
+.network-clinic-managers__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+}
+
+.network-clinic-managers-empty {
+  margin: 0.75rem 0 0;
+}

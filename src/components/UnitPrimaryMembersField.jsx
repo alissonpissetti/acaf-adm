@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getUnitPrimaryMembers } from '../api/admin.js';
 import { formatCpfDisplay, normalizeCpf } from '../utils/person.js';
+import { initialsOf } from '../utils/networkDetailFormat.js';
+import { NdChip } from './networks/NetworkDetailParts.jsx';
 
 function formatLinkedAt(iso) {
   if (!iso) return '—';
@@ -51,42 +53,52 @@ export function UnitPrimaryMembersField({ unitId }) {
   }, [load]);
 
   if (loading) {
-    return <p className="muted">Carregando clientes…</p>;
+    return <p className="nd-empty-inline">Carregando clientes…</p>;
   }
 
   return (
-    <div className="unit-primary-members-field">
-      <p className="muted">
-        Clientes com esta unidade como <strong>academia principal</strong> no app Movly.
-        {total > 0 ? ` ${total} cliente${total === 1 ? '' : 's'}.` : ''}
+    <div className="unit-primary-members-field nd-unit-list">
+      <p className="nd-row-sub nd-unit-list-help">
+        Clientes com esta unidade como <strong>academia principal</strong> no app Movly (somente leitura).
+        {total > 0 ? ' ' + total + ' cliente' + (total === 1 ? '' : 's') + '.' : ''}
       </p>
 
       {clients.length === 0 ? (
-        <p className="muted">Nenhum cliente com esta unidade como academia principal.</p>
+        <p className="nd-empty-inline">Nenhum cliente com esta unidade como academia principal.</p>
       ) : (
-        <div className="table-wrap table-wrap-responsive">
-          <table className="data-table">
+        <div className="nd-table-wrap">
+          <table className="nd-table">
             <thead>
               <tr>
-                <th>Nome</th>
-                <th>E-mail</th>
-                <th>CPF</th>
-                <th>Plano Movly</th>
-                <th>Data do vínculo</th>
-                <th>Status</th>
+                <th scope="col">Cliente</th>
+                <th scope="col">CPF</th>
+                <th scope="col">Plano Movly</th>
+                <th scope="col">Vínculo</th>
+                <th scope="col">Status</th>
               </tr>
             </thead>
             <tbody>
               {clients.map((row) => (
                 <tr key={row.holderKey}>
-                  <td data-label="Nome">{row.name}</td>
-                  <td data-label="E-mail">{row.email?.trim() || '—'}</td>
+                  <td className="nd-td-main">
+                    <span className="nd-entity">
+                      <span className="nd-avatar" aria-hidden="true">
+                        {initialsOf(row.name)}
+                      </span>
+                      <span>
+                        <span className="nd-entity-name">{row.name}</span>
+                        <span className="nd-entity-sub">{row.email?.trim() || 'Sem e-mail'}</span>
+                      </span>
+                    </span>
+                  </td>
                   <td data-label="CPF" className="mono">
                     {formatCpfCell(row.cpf)}
                   </td>
                   <td data-label="Plano Movly">{planLabel(row)}</td>
-                  <td data-label="Data do vínculo">{formatLinkedAt(row.linkedAt)}</td>
-                  <td data-label="Status">{row.active ? 'Ativo' : 'Inativo'}</td>
+                  <td data-label="Vínculo">{formatLinkedAt(row.linkedAt)}</td>
+                  <td data-label="Status">
+                    <NdChip tone={row.active ? 'success' : 'muted'}>{row.active ? 'Ativo' : 'Inativo'}</NdChip>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -94,7 +106,11 @@ export function UnitPrimaryMembersField({ unitId }) {
         </div>
       )}
 
-      {error ? <p className="error-text">{error}</p> : null}
+      {error ? (
+        <p className="nd-field-error" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
